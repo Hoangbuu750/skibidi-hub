@@ -53658,7 +53658,7 @@ do
 				do
 					local n14 = 3621039608
 					local n15 = 826192753
-					v16 = Main.CreatePage({ Page_Name = "Chrismas Event", Page_Title = "Chrismas Event" })
+					v16 = Main.CreatePage({ Page_Name = "Christmas Event", Page_Title = "Christmas Event" })
 					v17 = v16.CreateSection("Auto Christmas")
 					local n16 = 8413185
 					local v39 = v17.CreateLabel({ Title = "Christmas | Off" })
