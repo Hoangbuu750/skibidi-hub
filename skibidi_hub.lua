@@ -10077,8 +10077,8 @@ do
 			local function refreshFruitStock(showNoti)
 				local html = fetchStockHtml()
 				if not html then
-					normalStockLbl.SetDesc("Unable to reach vulcanvalues.com/stock")
-					mirageStockLbl.SetDesc("Unable to reach vulcanvalues.com/stock")
+					normalStockLbl.SetDesc("Unable to fetch stock")
+					mirageStockLbl.SetDesc("Unable to fetch stock")
 					return
 				end
 				local normalList = parseBoard(html, "board-normal")
