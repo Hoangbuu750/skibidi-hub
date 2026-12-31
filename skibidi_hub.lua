@@ -10110,7 +10110,9 @@ do
 				task.wait(2)
 				refreshFruitStock(false)
 				while true do
-					task.wait(60)
+					local secsIntoHour = os.time() % 3600
+					local waitSecs = (3600 - secsIntoHour) + 5
+					task.wait(waitSecs)
 					refreshFruitStock(false)
 				end
 			end)
