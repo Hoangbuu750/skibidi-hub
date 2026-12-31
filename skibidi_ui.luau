@@ -534,11 +534,33 @@ function Library:MakeWindow(config)
 		return minimizerObj
 	end
 
+	local lastToastKey = ""
+	local lastToastTime = 0
+
 	function Window:Notify(opt)
 		opt = opt or {}
 		local nTitle = tostring(opt.Title or windowTitle)
 		local nContent = tostring(opt.Content or opt.Text or "")
 		local duration = tonumber(opt.Duration) or 3.5
+
+		-- Anti-spam & anti-freeze guard: deduplicate identical toasts within 2s and cap at 4 visible
+		local now = os.clock()
+		local key = nTitle .. "|" .. nContent
+		if key == lastToastKey and (now - lastToastTime) < 2 then
+			return
+		end
+		lastToastKey = key
+		lastToastTime = now
+
+		local activeToasts = {}
+		for _, ch in ipairs(toastStack:GetChildren()) do
+			if ch:IsA("Frame") then
+				table.insert(activeToasts, ch)
+			end
+		end
+		if #activeToasts >= 4 then
+			activeToasts[1]:Destroy()
+		end
 
 		local toast = create("Frame", {
 			Size = UDim2.new(1, 0, 0, 52),
@@ -928,14 +950,24 @@ function Library:MakeWindow(config)
 			local api = {}
 			function api:SetDesc(text)
 				local s = tostring(text or "")
+				if dLbl.Text == s then
+					return
+				end
 				dLbl.Text = s
 				dLbl.Visible = s ~= ""
 			end
 			function api:SetTitle(text)
-				tLbl.Text = tostring(text or "")
+				local s = tostring(text or "")
+				if tLbl.Text == s then
+					return
+				end
+				tLbl.Text = s
 			end
 			function api:Set(text)
 				local s = tostring(text or "")
+				if dLbl.Text == s then
+					return
+				end
 				dLbl.Text = s
 				dLbl.Visible = s ~= ""
 			end
