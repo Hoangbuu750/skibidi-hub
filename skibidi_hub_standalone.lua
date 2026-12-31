@@ -1198,21 +1198,22 @@ Window:NewMinimizer({ KeyCode = Enum.KeyCode.LeftControl }):CreateMobileMinimize
 })
 
 local settings = {
-	Info = Window:MakeTab({ Title = "Info And Status", Icon = "" }),
-	Christmas = Window:MakeTab({ Title = "Christmas Event", Icon = "" }),
+	Info = Window:MakeTab({ Title = "Status & Server", Icon = "" }),
+	SettingFarm = Window:MakeTab({ Title = "Setting Farm", Icon = "" }),
 	Main = Window:MakeTab({ Title = "Farming", Icon = "" }),
-	Settings = Window:MakeTab({ Title = "Setting", Icon = "" }),
+	FarmBoss = Window:MakeTab({ Title = "Boss & Material", Icon = "" }),
+	Christmas = Window:MakeTab({ Title = "Christmas Event", Icon = "" }),
 	Fish = Window:MakeTab({ Title = "Fishing", Icon = "" }),
 	Quests = Window:MakeTab({ Title = "Quest And Item", Icon = "" }),
 	SeaEvent = Window:MakeTab({ Title = "Sea Event", Icon = "" }),
 	Prehistoric = Window:MakeTab({ Title = "Volcano Event", Icon = "" }),
 	Race = Window:MakeTab({ Title = "Mirage And Race", Icon = "" }),
-	Esp = Window:MakeTab({ Title = "Stats And Esp", Icon = "" }),
 	Raids = Window:MakeTab({ Title = "Fruit And Raid", Icon = "" }),
 	Combat = Window:MakeTab({ Title = "Local Player", Icon = "" }),
+	Esp = Window:MakeTab({ Title = "Stats And Esp", Icon = "" }),
 	Travel = Window:MakeTab({ Title = "Teleport", Icon = "" }),
 	Shop = Window:MakeTab({ Title = "Shopping", Icon = "" }),
-	Misc = Window:MakeTab({ Title = "Miscellaneous", Icon = "" }),
+	Settings = Window:MakeTab({ Title = "Settings", Icon = "" }),
 }
 
 settings.Info:AddSection("Status Server")
@@ -1406,7 +1407,7 @@ end)
 
 local rfSubmarineWorkerSpeak = replicated.Modules.Net["RF/SubmarineWorkerSpeak"]
 
-WeaponDropdown = settings.Main:AddDropdown({
+WeaponDropdown = settings.SettingFarm:AddDropdown({
 	Name = "Select Weapon",
 	Options = { "Melee", "Sword", "Blox Fruit", "Gun" },
 	Default = "Melee",
@@ -1415,7 +1416,7 @@ WeaponDropdown = settings.Main:AddDropdown({
 	end,
 })
 
-settings.Main:AddDropdown({
+settings.Settings:AddDropdown({
 	Name = "UI Scale",
 	Options = { "Small", "Normal", "Big" },
 	Default = "Normal",
@@ -1747,8 +1748,8 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Elite Hunter")
-local eliteHunterParagraph = settings.Main:AddParagraph("Elite Hunter", "Status: ❌ | Killed: 0")
+settings.FarmBoss:AddSection("Elite Hunter")
+local eliteHunterParagraph = settings.FarmBoss:AddParagraph("Elite Hunter", "Status: ❌ | Killed: 0")
 spawn(function()
 	while wait(1) do
 		local text = (
@@ -1773,7 +1774,7 @@ spawn(function()
 	end
 end)
 
-EliteQ = settings.Main:AddToggle({
+EliteQ = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Elite Hunter",
 	Description = "",
 	Default = false,
@@ -1782,7 +1783,7 @@ EliteQ = settings.Main:AddToggle({
 	end,
 })
 
-EliteH = settings.Main:AddToggle({
+EliteH = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Elite Hunter + Hop",
 	Description = "",
 	Default = false,
@@ -1791,8 +1792,8 @@ EliteH = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Rip Indra")
-settings.Main:AddToggle({
+settings.FarmBoss:AddSection("Rip Indra")
+settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Rip Indra",
 	Description = "",
 	Default = false,
@@ -1801,7 +1802,7 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Unlocked Haki",
 	Description = "",
 	Default = false,
@@ -1810,8 +1811,8 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Cake Prince")
-local cakePrincesParagraph = settings.Main:AddParagraph("Cake Princes", "")
+settings.FarmBoss:AddSection("Cake Prince")
+local cakePrincesParagraph = settings.FarmBoss:AddParagraph("Cake Princes", "")
 spawn(function()
 	while wait(0.2) do
 		pcall(function()
@@ -1824,7 +1825,7 @@ spawn(function()
 	end
 end)
 
-Cake = settings.Main:AddToggle({
+Cake = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Cake Prince",
 	Description = "",
 	Default = false,
@@ -1833,7 +1834,7 @@ Cake = settings.Main:AddToggle({
 	end,
 })
 
-CakeQ = settings.Main:AddToggle({
+CakeQ = settings.FarmBoss:AddToggle({
 	Name = "Accept Quests",
 	Description = "",
 	Default = false,
@@ -1842,7 +1843,7 @@ CakeQ = settings.Main:AddToggle({
 	end,
 })
 
-CakeSM = settings.Main:AddToggle({
+CakeSM = settings.FarmBoss:AddToggle({
 	Name = "Auto Summon Cake Prince",
 	Description = "",
 	Default = false,
@@ -1851,7 +1852,7 @@ CakeSM = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Dough King",
 	Default = false,
 	Callback = function(enabled)
@@ -1859,7 +1860,7 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Dough King Fully",
 	Default = false,
 	Callback = function(enabled)
@@ -1867,7 +1868,7 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Dough King + Hop",
 	Default = false,
 	Callback = function(enabled)
@@ -1875,8 +1876,8 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Bone")
-local bonesParagraph = settings.Main:AddParagraph("Bones", "")
+settings.FarmBoss:AddSection("Bone")
+local bonesParagraph = settings.FarmBoss:AddParagraph("Bones", "")
 spawn(function()
 	while wait(1) do
 		pcall(function()
@@ -1886,7 +1887,7 @@ spawn(function()
 	end
 end)
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Bone",
 	Description = "",
 	Default = false,
@@ -1895,7 +1896,7 @@ settings.Main:AddToggle({
 	end,
 })
 
-BoneQ = settings.Main:AddToggle({
+BoneQ = settings.FarmBoss:AddToggle({
 	Name = "Accept Quests",
 	Description = "",
 	Default = false,
@@ -1904,7 +1905,7 @@ BoneQ = settings.Main:AddToggle({
 	end,
 })
 
-RanBone = settings.Main:AddToggle({
+RanBone = settings.FarmBoss:AddToggle({
 	Name = "Auto Random Bones",
 	Description = "",
 	Default = false,
@@ -1913,7 +1914,7 @@ RanBone = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddToggle({
+settings.FarmBoss:AddToggle({
 	Name = "Auto Soul Reaper",
 	Description = "",
 	Default = false,
@@ -1922,7 +1923,7 @@ settings.Main:AddToggle({
 	end,
 })
 
-Lucky = settings.Main:AddToggle({
+Lucky = settings.FarmBoss:AddToggle({
 	Name = "Auto Try Luck Gravestone",
 	Description = "",
 	Default = false,
@@ -1931,7 +1932,7 @@ Lucky = settings.Main:AddToggle({
 	end,
 })
 
-Pray = settings.Main:AddToggle({
+Pray = settings.FarmBoss:AddToggle({
 	Name = "Auto Pray Gravestone",
 	Description = "",
 	Default = false,
@@ -1940,8 +1941,8 @@ Pray = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Tyrant of the Skies")
-local bossSpawnParagraph = settings.Main:AddParagraph("Boss Spawn", "")
+settings.FarmBoss:AddSection("Tyrant of the Skies")
+local bossSpawnParagraph = settings.FarmBoss:AddParagraph("Boss Spawn", "")
 spawn(function()
 	pcall(function()
 		while wait(1) do
@@ -1954,7 +1955,7 @@ spawn(function()
 	end)
 end)
 
-local checkStatusEyesParagraph = settings.Main:AddParagraph("Check Status Eyes", "")
+local checkStatusEyesParagraph = settings.FarmBoss:AddParagraph("Check Status Eyes", "")
 task.spawn(function()
 	while task.wait(1) do
 		local success, result = pcall(Check_Eye)
@@ -1964,7 +1965,7 @@ task.spawn(function()
 	end
 end)
 
-FarmTyrant = settings.Main:AddToggle({
+FarmTyrant = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Tyrant of the Skies",
 	Description = "",
 	Default = false,
@@ -1973,7 +1974,7 @@ FarmTyrant = settings.Main:AddToggle({
 	end,
 })
 
-FarmPhaBinh = settings.Main:AddToggle({
+FarmPhaBinh = settings.FarmBoss:AddToggle({
 	Name = "Auto Summon Tyrant of the Skies",
 	Description = "",
 	Default = false,
@@ -1982,8 +1983,8 @@ FarmPhaBinh = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Material")
-Test = settings.Main:AddDropdown({
+settings.FarmBoss:AddSection("Material")
+Test = settings.FarmBoss:AddDropdown({
 	Name = "Select Material",
 	Description = "",
 	Options = MaterialList,
@@ -1992,7 +1993,7 @@ Test = settings.Main:AddDropdown({
 	end,
 })
 
-Toggle = settings.Main:AddToggle({
+Toggle = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Material",
 	Description = "",
 	Default = false,
@@ -2001,8 +2002,8 @@ Toggle = settings.Main:AddToggle({
 	end,
 })
 
-settings.Main:AddSection("Boss")
-BossDropdown = settings.Main:AddDropdown({
+settings.FarmBoss:AddSection("Boss")
+BossDropdown = settings.FarmBoss:AddDropdown({
 	Name = "Select Boss",
 	Description = "",
 	Options = BossList,
@@ -2011,7 +2012,7 @@ BossDropdown = settings.Main:AddDropdown({
 	end,
 })
 
-FarmBoss = settings.Main:AddToggle({
+FarmBoss = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm Boss",
 	Description = "",
 	Default = false,
@@ -2020,7 +2021,7 @@ FarmBoss = settings.Main:AddToggle({
 	end,
 })
 
-BossQ = settings.Main:AddToggle({
+BossQ = settings.FarmBoss:AddToggle({
 	Name = "Accept Quests",
 	Description = "",
 	Default = true,
@@ -2029,7 +2030,7 @@ BossQ = settings.Main:AddToggle({
 	end,
 })
 
-FarmAllBoss = settings.Main:AddToggle({
+FarmAllBoss = settings.FarmBoss:AddToggle({
 	Name = "Auto Farm All Boss",
 	Default = false,
 	Callback = function(enabled)
@@ -2097,8 +2098,8 @@ settings.Main:AddToggle({
 	end,
 })
 
-settings.Settings:AddSection("Setting")
-Initialize = settings.Settings:AddToggle({
+settings.SettingFarm:AddSection("Combat & Farm Config")
+Initialize = settings.SettingFarm:AddToggle({
 	Name = "Fast Attack",
 	Description = "",
 	Default = true,
@@ -2107,7 +2108,7 @@ Initialize = settings.Settings:AddToggle({
 	end,
 })
 
-Bringmob = settings.Settings:AddToggle({
+Bringmob = settings.SettingFarm:AddToggle({
 	Name = "Bring Mobs",
 	Description = "",
 	Default = true,
@@ -2116,7 +2117,7 @@ Bringmob = settings.Settings:AddToggle({
 	end,
 })
 
-settings.Settings:AddToggle({
+settings.SettingFarm:AddToggle({
 	Name = "Auto Hop Server with time",
 	Default = false,
 	Callback = function(enabled)
@@ -2128,7 +2129,7 @@ settings.Settings:AddToggle({
 	end,
 })
 
-settings.Settings:AddSlider({
+settings.SettingFarm:AddSlider({
 	Name = "Hop Delay (Minutes)",
 	Min = 5,
 	Max = 120,
@@ -2139,7 +2140,7 @@ settings.Settings:AddSlider({
 	end,
 })
 
-settings.Settings:AddToggle({
+settings.SettingFarm:AddToggle({
 	Name = "Auto Set Spawn Point",
 	Default = false,
 	Callback = function(enabled)
@@ -2155,7 +2156,7 @@ settings.Settings:AddToggle({
 	end,
 })
 
-BusuAura = settings.Settings:AddToggle({
+BusuAura = settings.SettingFarm:AddToggle({
 	Name = "Auto Turn on Buso",
 	Description = "",
 	Default = true,
@@ -2164,7 +2165,7 @@ BusuAura = settings.Settings:AddToggle({
 	end,
 })
 
-settings.Settings:AddToggle({
+settings.SettingFarm:AddToggle({
 	Name = "Auto Haki Observation",
 	Default = false,
 	Callback = function(enabled)
@@ -2172,7 +2173,7 @@ settings.Settings:AddToggle({
 	end,
 })
 
-RaceV3Aura = settings.Settings:AddToggle({
+RaceV3Aura = settings.SettingFarm:AddToggle({
 	Name = "Auto Turn on Race V3",
 	Description = "",
 	Default = false,
@@ -2182,7 +2183,7 @@ RaceV3Aura = settings.Settings:AddToggle({
 	end,
 })
 
-RaceV4Aura = settings.Settings:AddToggle({
+RaceV4Aura = settings.SettingFarm:AddToggle({
 	Name = "Auto Turn on Race V4",
 	Description = "",
 	Default = false,
@@ -2191,7 +2192,7 @@ RaceV4Aura = settings.Settings:AddToggle({
 	end,
 })
 
-RandomAround = settings.Settings:AddToggle({
+RandomAround = settings.SettingFarm:AddToggle({
 	Name = "Auto Turn on Spin  xyz",
 	Description = "",
 	Default = false,
@@ -2200,7 +2201,7 @@ RandomAround = settings.Settings:AddToggle({
 	end,
 })
 
-SafeModes = settings.Settings:AddToggle({
+SafeModes = settings.SettingFarm:AddToggle({
 	Name = "Safe Mode",
 	Description = "",
 	Default = false,
@@ -2209,7 +2210,9 @@ SafeModes = settings.Settings:AddToggle({
 	end,
 })
 
-DisableHitVFX = settings.Settings:AddToggle({
+DisableHitVFX = settings.Settings:AddSection("System & Protection")
+
+settings.Settings:AddToggle({
 	Name = "Remove Hit VFX",
 	Description = "Removes slash and sword visual effects for better visibility",
 	Default = false,
@@ -2269,7 +2272,7 @@ settings.Settings:AddToggle({
 	end,
 })
 
-settings.Settings:AddToggle({
+settings.SettingFarm:AddToggle({
 	Name = "No Clip",
 	Default = false,
 	Callback = function(enabled)
@@ -5569,8 +5572,8 @@ settings.Shop:AddButton({
 	end,
 })
 
-settings.Misc:AddSection("Server")
-settings.Misc:AddButton({
+settings.Info:AddSection("Server")
+settings.Info:AddButton({
 	Name = "Redeem All Codes",
 	Description = "",
 	Callback = function()
@@ -5644,7 +5647,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Rejoin Server",
 	Description = "",
 	Callback = function()
@@ -5652,7 +5655,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Hop Server",
 	Description = "",
 	Callback = function()
@@ -5688,7 +5691,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Hop to Lowest Players",
 	Description = "",
 	Callback = function()
@@ -5708,7 +5711,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Hop to Lowest Pings Server",
 	Description = "",
 	Callback = function()
@@ -5738,7 +5741,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddTextBox({
+settings.Info:AddTextBox({
 	Name = "Input Job Id",
 	Placeholder = "Job ID",
 	ClearOnFocus = true,
@@ -5747,7 +5750,7 @@ settings.Misc:AddTextBox({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Teleport Job ID",
 	Callback = function()
 		if not getgenv().Job then
@@ -5763,7 +5766,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Info:AddButton({
 	Name = "Copy Job ID",
 	Description = "",
 	Callback = function()
@@ -5771,8 +5774,8 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddSection("GUI")
-settings.Misc:AddButton({
+settings.Settings:AddSection("GUI")
+settings.Settings:AddButton({
 	Name = "Open Awakenings Expert",
 	Description = "",
 	Callback = function()
@@ -5780,7 +5783,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Open Title Selection",
 	Description = "",
 	Callback = function()
@@ -5789,7 +5792,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-DisbleChat = settings.Misc:AddToggle({
+DisbleChat = settings.Settings:AddToggle({
 	Name = "Disable Chat GUI",
 	Description = "",
 	Default = false,
@@ -5808,7 +5811,7 @@ DisbleChat = settings.Misc:AddToggle({
 	end,
 })
 
-DisbleLeaderB = settings.Misc:AddToggle({
+DisbleLeaderB = settings.Settings:AddToggle({
 	Name = "Disable Leader Board GUI",
 	Description = "",
 	Default = false,
@@ -5827,8 +5830,8 @@ DisbleLeaderB = settings.Misc:AddToggle({
 	end,
 })
 
-settings.Misc:AddSection("Boost FPS")
-rtxM = settings.Misc:AddToggle({
+settings.Settings:AddSection("Boost FPS")
+rtxM = settings.Settings:AddToggle({
 	Name = "Turn on RTX Mode",
 	Description = "",
 	Default = false,
@@ -5886,7 +5889,7 @@ rtxM = settings.Misc:AddToggle({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Turn on Fast Mode",
 	Description = "",
 	Callback = function()
@@ -5898,7 +5901,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Turn on Low CPU",
 	Description = "",
 	Callback = function()
@@ -5906,7 +5909,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Remove Sky Fog",
 	Description = "",
 	Callback = function()
@@ -5926,8 +5929,8 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddSection("Other")
-settings.Misc:AddButton({
+settings.Settings:AddSection("Other")
+settings.Settings:AddButton({
 	Name = "Rain Fruits (Client)",
 	Description = "",
 	Callback = function()
@@ -5952,7 +5955,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-briggt1 = settings.Misc:AddToggle({
+briggt1 = settings.Settings:AddToggle({
 	Name = "Turn on Full Bright",
 	Description = "",
 	Default = false,
@@ -5972,7 +5975,7 @@ briggt1 = settings.Misc:AddToggle({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Turn on increase Boats",
 	Description = "",
 	Callback = function()
@@ -5987,7 +5990,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Set Pirate Team",
 	Description = "",
 	Callback = function()
@@ -5995,7 +5998,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "Set Marine Team",
 	Description = "",
 	Callback = function()
@@ -6003,7 +6006,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-UnPortal = settings.Misc:AddToggle({
+UnPortal = settings.Settings:AddToggle({
 	Name = "Unlock All Portals",
 	Description = "",
 	Default = false,
@@ -6013,7 +6016,7 @@ UnPortal = settings.Misc:AddToggle({
 })
 
 HakiSt = { "State 0", "State 1", "State 2", "State 3", "State 4", "State 5" }
-HakiStat = settings.Misc:AddDropdown({
+HakiStat = settings.Settings:AddDropdown({
 	Name = "Select Haki States",
 	Options = HakiSt,
 	Callback = function(selected)
@@ -6021,7 +6024,7 @@ HakiStat = settings.Misc:AddDropdown({
 	end,
 })
 
-settings.Misc:AddButton({
+settings.Settings:AddButton({
 	Name = "ChangeBusoStage",
 	Description = "",
 	Callback = function()
@@ -6047,7 +6050,7 @@ settings.Misc:AddButton({
 	end,
 })
 
-DayN = settings.Misc:AddDropdown({
+DayN = settings.Settings:AddDropdown({
 	Name = "Select Time",
 	Description = "",
 	Options = { "Day", "Night" },
@@ -6057,7 +6060,7 @@ DayN = settings.Misc:AddDropdown({
 	end,
 })
 
-dayornight = settings.Misc:AddToggle({
+dayornight = settings.Settings:AddToggle({
 	Name = "Turn on Time",
 	Description = "",
 	Default = false,
@@ -6066,7 +6069,7 @@ dayornight = settings.Misc:AddToggle({
 	end,
 })
 
-walkWater = settings.Misc:AddToggle({
+walkWater = settings.Settings:AddToggle({
 	Name = "Turn on Walk on Water",
 	Description = "",
 	Default = true,
@@ -6080,7 +6083,7 @@ walkWater = settings.Misc:AddToggle({
 	end,
 })
 
-iceWalk = settings.Misc:AddToggle({
+iceWalk = settings.Settings:AddToggle({
 	Name = "Turn on Ice Walk",
 	Description = "",
 	Default = false,
