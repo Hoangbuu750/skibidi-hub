@@ -442,6 +442,7 @@ function Library:MakeWindow(config)
 	local Window = {}
 	local tabs = {}
 	local allSearchable = {}
+	local pendingParagraphs = {}
 	local activeTab = nil
 	local minimized = false
 	local totalActiveToggles = 0
@@ -454,6 +455,11 @@ function Library:MakeWindow(config)
 	local function setMinimized(state)
 		minimized = state
 		mainFrame.Visible = not minimized
+		if not minimized then
+			for _, flushFn in ipairs(pendingParagraphs) do
+				pcall(flushFn)
+			end
+		end
 		tween(skiStroke, TWEEN_FAST, {
 			Color = minimized and Theme.BorderStrong or Theme.Accent,
 			Transparency = minimized and 0 or 0.25,
@@ -947,29 +953,51 @@ function Library:MakeWindow(config)
 				searchKey = string.lower(pTitle .. " " .. pDesc),
 			})
 
+			local latestTitle = pTitle
+			local latestDesc = pDesc
+
+			table.insert(pendingParagraphs, function()
+				if tLbl.Text ~= latestTitle then
+					tLbl.Text = latestTitle
+				end
+				if dLbl.Text ~= latestDesc then
+					dLbl.Text = latestDesc
+					dLbl.Visible = latestDesc ~= ""
+				end
+			end)
+
 			local api = {}
 			function api:SetDesc(text)
 				local s = tostring(text or "")
-				if dLbl.Text == s then
+				if latestDesc == s then
 					return
 				end
-				dLbl.Text = s
-				dLbl.Visible = s ~= ""
+				latestDesc = s
+				if not minimized then
+					dLbl.Text = s
+					dLbl.Visible = s ~= ""
+				end
 			end
 			function api:SetTitle(text)
 				local s = tostring(text or "")
-				if tLbl.Text == s then
+				if latestTitle == s then
 					return
 				end
-				tLbl.Text = s
+				latestTitle = s
+				if not minimized then
+					tLbl.Text = s
+				end
 			end
 			function api:Set(text)
 				local s = tostring(text or "")
-				if dLbl.Text == s then
+				if latestDesc == s then
 					return
 				end
-				dLbl.Text = s
-				dLbl.Visible = s ~= ""
+				latestDesc = s
+				if not minimized then
+					dLbl.Text = s
+					dLbl.Visible = s ~= ""
+				end
 			end
 			return api
 		end
