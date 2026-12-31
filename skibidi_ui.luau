@@ -201,6 +201,17 @@ function Library:MakeWindow(config)
 		end)
 	end
 
+	-- Top Sky Blue accent hairline
+	create("Frame", {
+		Name = "TopAccentLine",
+		Size = UDim2.new(1, 0, 0, 2),
+		Position = UDim2.new(0, 0, 0, 0),
+		BackgroundColor3 = Theme.Accent,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		ZIndex = 12,
+	}, mainFrame)
+
 	-- Titlebar
 	local titlebar = create("Frame", {
 		Name = "Titlebar",
@@ -228,23 +239,23 @@ function Library:MakeWindow(config)
 		BorderSizePixel = 0,
 	}, titlebar)
 
-	-- Brand Mark
+	-- Brand Mark (pure black SKI emblem, no v2)
 	local brandMark = create("TextLabel", {
-		Size = UDim2.fromOffset(22, 22),
+		Size = UDim2.fromOffset(28, 22),
 		Position = UDim2.new(0, 12, 0.5, -11),
-		BackgroundColor3 = Theme.AccentDark,
-		Text = "SH",
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		Text = "SKI",
 		TextColor3 = Theme.Accent,
 		Font = Enum.Font.Code,
-		TextSize = 11,
+		TextSize = 10,
 		BorderSizePixel = 0,
 	}, titlebar)
-	addCorner(brandMark, 6)
-	addStroke(brandMark, Theme.Accent, 1, 0.55)
+	addCorner(brandMark, 5)
+	addStroke(brandMark, Theme.Accent, 1, 0.45)
 
 	create("TextLabel", {
-		Size = UDim2.new(0, 260, 1, 0),
-		Position = UDim2.new(0, 42, 0, 0),
+		Size = UDim2.new(0, 250, 1, 0),
+		Position = UDim2.new(0, 48, 0, 0),
 		BackgroundTransparency = 1,
 		Text = subTitle ~= "" and (windowTitle .. "  |  " .. subTitle) or windowTitle,
 		TextColor3 = Theme.TextPrimary,
@@ -589,8 +600,11 @@ function Library:MakeWindow(config)
 			local isSel = (t == tabObj)
 			t.page.Visible = isSel
 			tween(t.btn, TWEEN_FAST, {
-				BackgroundColor3 = isSel and Theme.Surface or Theme.Sidebar,
+				BackgroundColor3 = isSel and Color3.fromRGB(16, 28, 38) or Theme.Sidebar,
 				BackgroundTransparency = isSel and 0 or 1,
+			})
+			tween(t.stroke, TWEEN_FAST, {
+				Transparency = isSel and 0.65 or 1,
 			})
 			tween(t.label, TWEEN_FAST, {
 				TextColor3 = isSel and Theme.TextPrimary or Theme.TextSecondary,
@@ -615,6 +629,7 @@ function Library:MakeWindow(config)
 			BorderSizePixel = 0,
 		}, sidebar)
 		addCorner(tabBtn, 6)
+		local tabStroke = addStroke(tabBtn, Theme.Accent, 1, 1)
 
 		local indicator = create("Frame", {
 			Size = UDim2.new(0, 3, 0, 14),
@@ -626,7 +641,7 @@ function Library:MakeWindow(config)
 		addCorner(indicator, 2)
 
 		local label = create("TextLabel", {
-			Size = UDim2.new(1, -18, 1, 0),
+			Size = UDim2.new(1, -44, 1, 0),
 			Position = UDim2.new(0, 14, 0, 0),
 			BackgroundTransparency = 1,
 			Text = tabTitle,
@@ -636,6 +651,28 @@ function Library:MakeWindow(config)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, tabBtn)
+
+		-- Per-tab active toggle count badge
+		local tabBadge = create("TextLabel", {
+			Size = UDim2.fromOffset(22, 16),
+			Position = UDim2.new(1, -26, 0.5, -8),
+			BackgroundColor3 = Theme.AccentDark,
+			Text = "0",
+			TextColor3 = Theme.Accent,
+			Font = Enum.Font.Code,
+			TextSize = 10,
+			Visible = false,
+			BorderSizePixel = 0,
+		}, tabBtn)
+		addCorner(tabBadge, 4)
+		addStroke(tabBadge, Theme.Accent, 1, 0.6)
+
+		local tabActiveCount = 0
+		local function updateTabCount(delta)
+			tabActiveCount = math.max(0, tabActiveCount + delta)
+			tabBadge.Text = tostring(tabActiveCount)
+			tabBadge.Visible = tabActiveCount > 0
+		end
 
 		local page = create("ScrollingFrame", {
 			Name = "Page_" .. tabTitle,
@@ -656,6 +693,7 @@ function Library:MakeWindow(config)
 
 		local tabObj = {
 			btn = tabBtn,
+			stroke = tabStroke,
 			label = label,
 			indicator = indicator,
 			page = page,
@@ -731,12 +769,20 @@ function Library:MakeWindow(config)
 				Size = UDim2.new(1, 0, 0, 24),
 				BackgroundTransparency = 1,
 			}, page)
+			local bar = create("Frame", {
+				Size = UDim2.new(0, 3, 0, 11),
+				Position = UDim2.new(0, 0, 0.5, -5),
+				BackgroundColor3 = Theme.Accent,
+				BackgroundTransparency = 0.15,
+				BorderSizePixel = 0,
+			}, wrap)
+			addCorner(bar, 2)
 			create("TextLabel", {
-				Size = UDim2.new(1, 0, 1, 0),
-				Position = UDim2.new(0, 2, 0, 2),
+				Size = UDim2.new(1, -12, 1, 0),
+				Position = UDim2.new(0, 10, 0, 1),
 				BackgroundTransparency = 1,
 				Text = string.upper(secTitle),
-				TextColor3 = Theme.TextMuted,
+				TextColor3 = Theme.TextSecondary,
 				Font = Enum.Font.GothamBold,
 				TextSize = 10,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -764,7 +810,7 @@ function Library:MakeWindow(config)
 			local box = create("Frame", {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundColor3 = Theme.Surface,
+				BackgroundColor3 = Color3.fromRGB(15, 19, 27),
 				BorderSizePixel = 0,
 				ClipsDescendants = true,
 			}, page)
@@ -795,7 +841,7 @@ function Library:MakeWindow(config)
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Text = pDesc,
-				TextColor3 = Theme.TextSecondary,
+				TextColor3 = Theme.Accent,
 				Font = Enum.Font.Code,
 				TextSize = 11,
 				TextWrapped = true,
@@ -835,6 +881,20 @@ function Library:MakeWindow(config)
 			local cb = cfg.Callback
 
 			local row = makeRow(name, desc)
+			local rowStroke = row:FindFirstChildOfClass("UIStroke")
+			local activeBar = create("Frame", {
+				Size = UDim2.new(0, 2, 1, -10),
+				Position = UDim2.new(0, 2, 0, 5),
+				BackgroundColor3 = Theme.Accent,
+				BackgroundTransparency = state and 0 or 1,
+				BorderSizePixel = 0,
+			}, row)
+			addCorner(activeBar, 1)
+
+			if state then
+				row.BackgroundColor3 = Color3.fromRGB(16, 28, 38)
+				if rowStroke then rowStroke.Color = Theme.AccentDark end
+			end
 
 			local switch = create("TextButton", {
 				Size = UDim2.fromOffset(36, 20),
@@ -857,14 +917,22 @@ function Library:MakeWindow(config)
 
 			if state then
 				updateActiveCount(1)
+				updateTabCount(1)
 			end
 
 			local function setState(v, silent)
 				local newState = (v == true)
 				if newState ~= state then
-					updateActiveCount(newState and 1 or -1)
+					local d = newState and 1 or -1
+					updateActiveCount(d)
+					updateTabCount(d)
 				end
 				state = newState
+				tween(row, TWEEN_FAST, { BackgroundColor3 = state and Color3.fromRGB(16, 28, 38) or Theme.Surface })
+				if rowStroke then
+					tween(rowStroke, TWEEN_FAST, { Color = state and Theme.AccentDark or Theme.Border })
+				end
+				tween(activeBar, TWEEN_FAST, { BackgroundTransparency = state and 0 or 1 })
 				tween(switch, TWEEN_FAST, { BackgroundColor3 = state and Theme.AccentDark or Theme.ToggleOff })
 				tween(swStroke, TWEEN_FAST, { Color = state and Theme.Accent or Theme.BorderStrong })
 				tween(thumb, TWEEN_FAST, {
