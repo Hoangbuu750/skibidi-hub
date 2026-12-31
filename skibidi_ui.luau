@@ -265,11 +265,30 @@ function Library:MakeWindow(config)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	}, titlebar)
 
-	-- Search Box
-	local searchBox = create("TextBox", {
-		Size = UDim2.fromOffset(170, 26),
-		Position = UDim2.new(1, -214, 0.5, -13),
+	-- Search Box (with Lucide search icon)
+	local searchWrap = create("Frame", {
+		Size = UDim2.fromOffset(174, 26),
+		Position = UDim2.new(1, -218, 0.5, -13),
 		BackgroundColor3 = Theme.Input,
+		BorderSizePixel = 0,
+		ZIndex = 10,
+	}, titlebar)
+	addCorner(searchWrap, 6)
+	addStroke(searchWrap, Theme.Border, 1, 0)
+
+	create("ImageLabel", {
+		Size = UDim2.fromOffset(13, 13),
+		Position = UDim2.new(0, 8, 0.5, -6),
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://10734943674",
+		ImageColor3 = Theme.TextMuted,
+		ZIndex = 11,
+	}, searchWrap)
+
+	local searchBox = create("TextBox", {
+		Size = UDim2.new(1, -26, 1, 0),
+		Position = UDim2.new(0, 24, 0, 0),
+		BackgroundTransparency = 1,
 		Text = "",
 		PlaceholderText = "Search options...",
 		PlaceholderColor3 = Theme.TextMuted,
@@ -278,12 +297,9 @@ function Library:MakeWindow(config)
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false,
-		ZIndex = 10,
+		ZIndex = 11,
 		BorderSizePixel = 0,
-	}, titlebar)
-	addCorner(searchBox, 6)
-	addStroke(searchBox, Theme.Border, 1, 0)
-	addPadding(searchBox, 0, 8, 0, 8)
+	}, searchWrap)
 
 	-- Minimize Button
 	local minBtn = create("TextButton", {
@@ -592,50 +608,43 @@ function Library:MakeWindow(config)
 		end
 	end)
 
-	local TAB_TAGS = {
-		["info"] = "IN",
-		["status"] = "ST",
-		["status & server"] = "ST",
-		["status and server"] = "ST",
-		["hop"] = "HP",
-		["setting farm"] = "SF",
-		["farming"] = "FM",
-		["stack farming"] = "SK",
-		["farming other"] = "FO",
-		["boss & material"] = "BM",
-		["christmas event"] = "XM",
-		["fishing"] = "FS",
-		["quest and item"] = "QI",
-		["sea event"] = "SE",
-		["dungeon lair"] = "DL",
-		["volcano event"] = "VE",
-		["upgrade race"] = "UR",
-		["mirage and race"] = "MR",
-		["get and upgrade items"] = "IT",
-		["raid and fruit"] = "RF",
-		["fruit and raid"] = "RF",
-		["localplayer"] = "LP",
-		["local player"] = "LP",
-		["esp"] = "ES",
-		["stats and esp"] = "ES",
-		["pvp"] = "PV",
-		["teleport"] = "TP",
-		["shop"] = "SH",
-		["shopping"] = "SH",
-		["setting"] = "CG",
-		["settings"] = "CG",
+	local TAB_ICONS = {
+		["info"] = "rbxassetid://10723415903",
+		["status"] = "rbxassetid://10709752035",
+		["status & server"] = "rbxassetid://10709752035",
+		["status and server"] = "rbxassetid://10709752035",
+		["hop"] = "rbxassetid://10734933222",
+		["setting farm"] = "rbxassetid://10734963400",
+		["farming"] = "rbxassetid://10734975486",
+		["stack farming"] = "rbxassetid://10723424505",
+		["farming other"] = "rbxassetid://10723424838",
+		["boss & material"] = "rbxassetid://10734962068",
+		["christmas event"] = "rbxassetid://10734964600",
+		["fishing"] = "rbxassetid://10709811445",
+		["quest and item"] = "rbxassetid://10734966248",
+		["sea event"] = "rbxassetid://10747376931",
+		["dungeon lair"] = "rbxassetid://10734951847",
+		["volcano event"] = "rbxassetid://10734897956",
+		["upgrade race"] = "rbxassetid://10709768432",
+		["mirage and race"] = "rbxassetid://10709768432",
+		["get and upgrade items"] = "rbxassetid://10709769406",
+		["raid and fruit"] = "rbxassetid://10723376114",
+		["fruit and raid"] = "rbxassetid://10723376114",
+		["localplayer"] = "rbxassetid://10747373176",
+		["local player"] = "rbxassetid://10747373176",
+		["esp"] = "rbxassetid://10723346959",
+		["stats and esp"] = "rbxassetid://10723346959",
+		["pvp"] = "rbxassetid://10709818534",
+		["teleport"] = "rbxassetid://10723434557",
+		["shop"] = "rbxassetid://10734952273",
+		["shopping"] = "rbxassetid://10734952273",
+		["setting"] = "rbxassetid://10734950309",
+		["settings"] = "rbxassetid://10734950309",
 	}
 
-	local function getTabTag(title)
+	local function getTabIcon(title)
 		local key = string.lower(tostring(title or ""))
-		if TAB_TAGS[key] then
-			return TAB_TAGS[key]
-		end
-		local a, b = string.match(title, "(%a)%S*%s+(%a)")
-		if a and b then
-			return string.upper(a .. b)
-		end
-		return string.upper(string.sub(title, 1, 2))
+		return TAB_ICONS[key] or "rbxassetid://10723404337"
 	end
 
 	local function selectTab(tabObj)
@@ -652,13 +661,8 @@ function Library:MakeWindow(config)
 			tween(t.stroke, TWEEN_FAST, {
 				Transparency = isSel and 0.65 or 1,
 			})
-			tween(t.iconBox, TWEEN_FAST, {
-				BackgroundColor3 = isSel and Theme.AccentDark or Theme.Surface,
-				TextColor3 = isSel and Theme.Accent or Theme.TextMuted,
-			})
-			tween(t.iconStroke, TWEEN_FAST, {
-				Color = isSel and Theme.Accent or Theme.Border,
-				Transparency = isSel and 0.45 or 0,
+			tween(t.iconImg, TWEEN_FAST, {
+				ImageColor3 = isSel and Theme.Accent or Theme.TextMuted,
 			})
 			tween(t.label, TWEEN_FAST, {
 				TextColor3 = isSel and Theme.TextPrimary or Theme.TextSecondary,
@@ -694,23 +698,19 @@ function Library:MakeWindow(config)
 		}, tabBtn)
 		addCorner(indicator, 2)
 
-		-- Crisp 18x18 zero-dependency geometric icon badge
-		local iconBox = create("TextLabel", {
-			Size = UDim2.fromOffset(18, 18),
-			Position = UDim2.new(0, 10, 0.5, -9),
-			BackgroundColor3 = Theme.Surface,
-			Text = getTabTag(tabTitle),
-			TextColor3 = Theme.TextMuted,
-			Font = Enum.Font.Code,
-			TextSize = 9,
-			BorderSizePixel = 0,
+		-- Crisp 14x14 Lucide ImageLabel icon (matches HTML preview)
+		local iconImg = create("ImageLabel", {
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 11, 0.5, -7),
+			BackgroundTransparency = 1,
+			Image = getTabIcon(tabTitle),
+			ImageColor3 = Theme.TextMuted,
+			ScaleType = Enum.ScaleType.Fit,
 		}, tabBtn)
-		addCorner(iconBox, 4)
-		local iconStroke = addStroke(iconBox, Theme.Border, 1, 0)
 
 		local label = create("TextLabel", {
-			Size = UDim2.new(1, -60, 1, 0),
-			Position = UDim2.new(0, 34, 0, 0),
+			Size = UDim2.new(1, -56, 1, 0),
+			Position = UDim2.new(0, 31, 0, 0),
 			BackgroundTransparency = 1,
 			Text = tabTitle,
 			TextColor3 = Theme.TextSecondary,
@@ -762,8 +762,7 @@ function Library:MakeWindow(config)
 		local tabObj = {
 			btn = tabBtn,
 			stroke = tabStroke,
-			iconBox = iconBox,
-			iconStroke = iconStroke,
+			iconImg = iconImg,
 			label = label,
 			indicator = indicator,
 			page = page,
