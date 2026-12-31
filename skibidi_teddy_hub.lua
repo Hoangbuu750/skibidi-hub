@@ -8750,6 +8750,7 @@ do
 			InfoSec.CreateLabel({ Title = "Account", Desc = accText })
 			InfoSec.CreateLabel({ Title = "Current Sea", Desc = curSea })
 			local beliLbl = InfoSec.CreateLabel({ Title = "Beli", Desc = "Loading..." })
+			local fragLbl = InfoSec.CreateLabel({ Title = "Fragments", Desc = "Loading..." })
 
 			task.spawn(function()
 				while true do
@@ -8758,6 +8759,10 @@ do
 						local beli = data and data:FindFirstChild("Beli")
 						if beli then
 							beliLbl.SetDesc("$" .. fmtNum(beli.Value))
+						end
+						local frag = data and data:FindFirstChild("Fragments")
+						if frag then
+							fragLbl.SetDesc(fmtNum(frag.Value))
 						end
 					end)
 					task.wait(2)
