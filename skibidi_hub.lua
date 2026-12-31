@@ -10036,7 +10036,7 @@ do
 			end)
 
 			print("[Skibidi Hub] Loading 02_status_server.lua (18%)")
-			PageStatusAndServer = Main.CreatePage({ Page_Name = "Status And Server", Page_Title = "Status And Server" })
+			PageStatusAndServer = Main.CreatePage({ Page_Name = "Status", Page_Title = "Status" })
 			SectionStatus = PageStatusAndServer.CreateSection("Status")
 			TimerLabel = SectionStatus.CreateLabel({ Title = "Timer" })
 			TimerServerLabel = SectionStatus.CreateLabel({ Title = "Timer Server" })
@@ -10054,7 +10054,8 @@ do
 		StatusFrozenDimension = SectionStatus.CreateLabel({ Title = "Frozen Dimension" })
 		StatusMoon = SectionStatus.CreateLabel({ Title = "Moon" })
 		StatusGear = SectionStatus.CreateLabel({ Title = "Acient One Status" })
-		SectionServer = PageStatusAndServer.CreateSection("Server")
+		PageHop = Main.CreatePage({ Page_Name = "Hop", Page_Title = "Hop" })
+		SectionServer = PageHop.CreateSection("Server")
 		local n14
 
 		do
@@ -61278,7 +61279,7 @@ do
 				warn("[Christmas] UI unavailable in this execution context: " .. tostring(result))
 			end
 
-			local v16 = Main.CreatePage({ Page_Name = "Hop", Page_Title = "Hop" }).CreateSection("Hop Server Boss")
+			local v16 = PageHop.CreateSection("Hop Server Boss")
 
 			v16.CreateButton({ Title = "Open Script Hop Server" }, function()
 				loadstring(
