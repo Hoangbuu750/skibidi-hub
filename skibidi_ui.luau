@@ -85,8 +85,10 @@ local function getGuiParent()
 	return lp and lp:WaitForChild("PlayerGui") or CoreGui
 end
 
-local function makeDraggable(handle, target)
+local function makeDraggable(handle, target, scaleObj)
+	handle.Active = true
 	local dragging = false
+	local dragInput = nil
 	local dragStart, startPos
 
 	handle.InputBegan:Connect(function(input)
@@ -102,18 +104,31 @@ local function makeDraggable(handle, target)
 		end
 	end)
 
+	handle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
 	UserInputService.InputChanged:Connect(function(input)
 		if not dragging then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local delta = input.Position - dragStart
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			local s = (scaleObj and scaleObj.Scale and scaleObj.Scale > 0) and scaleObj.Scale or 1
+			local delta = (input.Position - dragStart) / s
 			target.Position = UDim2.new(
 				startPos.X.Scale,
 				startPos.X.Offset + delta.X,
 				startPos.Y.Scale,
 				startPos.Y.Offset + delta.Y
 			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
 		end
 	end)
 end
@@ -197,7 +212,19 @@ function Library:MakeWindow(config)
 		Size = UDim2.new(1, 0, 0, 42),
 		BackgroundColor3 = Theme.Window,
 		BorderSizePixel = 0,
+		Active = true,
 	}, mainFrame)
+
+	-- Dedicated drag hitzone covering the title area (works reliably on PC & Mobile)
+	local dragZone = create("TextButton", {
+		Name = "DragZone",
+		Size = UDim2.new(1, -220, 1, 0),
+		Position = UDim2.new(0, 0, 0, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 5,
+	}, titlebar)
 
 	create("Frame", {
 		Size = UDim2.new(1, 0, 0, 1),
@@ -266,7 +293,8 @@ function Library:MakeWindow(config)
 	addCorner(minBtn, 6)
 	addStroke(minBtn, Theme.Border, 1, 0)
 
-	makeDraggable(titlebar, mainFrame)
+	makeDraggable(dragZone, mainFrame, uiScale)
+	makeDraggable(titlebar, mainFrame, uiScale)
 
 	-- Body Split
 	local body = create("Frame", {
@@ -723,34 +751,47 @@ function Library:MakeWindow(config)
 			end
 
 			local box = create("Frame", {
-				Size = UDim2.new(1, 0, 0, 44),
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundColor3 = Theme.Surface,
 				BorderSizePixel = 0,
+				ClipsDescendants = true,
 			}, page)
 			addCorner(box, 8)
 			addStroke(box, Theme.Border, 1, 0)
+			addPadding(box, 8, 12, 8, 12)
+			create("UIListLayout", {
+				Padding = UDim.new(0, 3),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, box)
 
 			local tLbl = create("TextLabel", {
-				Size = UDim2.new(1, -24, 0, 16),
-				Position = UDim2.new(0, 12, 0, 6),
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Text = pTitle,
 				TextColor3 = Theme.TextPrimary,
 				Font = Enum.Font.GothamSemibold,
 				TextSize = 12,
+				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				LayoutOrder = 1,
 			}, box)
 
 			local dLbl = create("TextLabel", {
-				Size = UDim2.new(1, -24, 0, 16),
-				Position = UDim2.new(0, 12, 0, 23),
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Text = pDesc,
 				TextColor3 = Theme.TextSecondary,
 				Font = Enum.Font.Code,
 				TextSize = 11,
+				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Visible = pDesc ~= "",
+				LayoutOrder = 2,
 			}, box)
 
 			table.insert(allSearchable, {
@@ -760,13 +801,17 @@ function Library:MakeWindow(config)
 
 			local api = {}
 			function api:SetDesc(text)
-				dLbl.Text = tostring(text or "")
+				local s = tostring(text or "")
+				dLbl.Text = s
+				dLbl.Visible = s ~= ""
 			end
 			function api:SetTitle(text)
 				tLbl.Text = tostring(text or "")
 			end
 			function api:Set(text)
-				dLbl.Text = tostring(text or "")
+				local s = tostring(text or "")
+				dLbl.Text = s
+				dLbl.Visible = s ~= ""
 			end
 			return api
 		end
