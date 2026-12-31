@@ -10039,36 +10039,67 @@ do
 			PageStatusAndServer = Main.CreatePage({ Page_Name = "Status", Page_Title = "Status" })
 		do
 			local StockSec = PageStatusAndServer.CreateSection("Fruit Stock")
-			local normalStockLbl = StockSec.CreateLabel({ Title = "Normal Stock (In Sale)", Desc = "Loading..." })
-			local lastStockStr = nil
+			local normalStockLbl = StockSec.CreateLabel({ Title = "Normal Stock", Desc = "Loading..." })
+			local mirageStockLbl = StockSec.CreateLabel({ Title = "Mirage Stock", Desc = "Loading..." })
+			local lastNormalStr, lastMirageStr = nil, nil
 
-			local function refreshFruitStock(showNoti)
-				local ok, list = pcall(function()
-					local rem = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
-					local commF = rem and rem:FindFirstChild("CommF_")
-					if not commF then return nil end
-					return commF:InvokeServer("GetFruits", false)
-				end)
-				if not ok or type(list) ~= "table" then
-					normalStockLbl.SetDesc("Unable to fetch stock")
-					return
+			local function parseBoard(html, boardId)
+				local pat = 'aria%-labelledby="' .. boardId:gsub("%-", "%%-") .. '">(.-)</section>'
+				local block = string.match(html, pat)
+				if not block then return nil end
+				local out = {}
+				for name in string.gmatch(block, '<span class="tile%-name">([^<]+)</span>') do
+					table.insert(out, name)
 				end
-				local onSale = {}
-				for _, item in ipairs(list) do
-					if type(item) == "table" and item.OnSale and type(item.Name) == "string" then
-						table.insert(onSale, item.Name)
+				return out
+			end
+
+			local function fetchStockHtml()
+				local ok, body = pcall(function()
+					return game:HttpGet("https://vulcanvalues.com/stock")
+				end)
+				if ok and type(body) == "string" and #body > 1000 then
+					return body
+				end
+				local reqFn = (type(syn) == "table" and syn.request) or http_request or request
+				if type(reqFn) == "function" then
+					local ok2, res = pcall(reqFn, { Url = "https://vulcanvalues.com/stock", Method = "GET" })
+					if ok2 and type(res) == "table" then
+						local b = res.Body or res.body
+						if type(b) == "string" and #b > 1000 then
+							return b
+						end
 					end
 				end
-				local text = #onSale > 0 and table.concat(onSale, ", ") or "None"
-				normalStockLbl.SetDesc(text)
-				if showNoti or (lastStockStr ~= nil and lastStockStr ~= text) then
+				return nil
+			end
+
+			local function refreshFruitStock(showNoti)
+				local html = fetchStockHtml()
+				if not html then
+					normalStockLbl.SetDesc("Unable to reach vulcanvalues.com/stock")
+					mirageStockLbl.SetDesc("Unable to reach vulcanvalues.com/stock")
+					return
+				end
+				local normalList = parseBoard(html, "board-normal")
+				local mirageList = parseBoard(html, "board-mirage")
+				local normalText = (normalList and #normalList > 0) and table.concat(normalList, ", ") or "None"
+				local mirageText = (mirageList and #mirageList > 0) and table.concat(mirageList, ", ") or "None"
+
+				normalStockLbl.SetDesc(normalText)
+				mirageStockLbl.SetDesc(mirageText)
+
+				local changed = (lastNormalStr ~= nil and lastNormalStr ~= normalText)
+					or (lastMirageStr ~= nil and lastMirageStr ~= mirageText)
+				if showNoti or changed then
 					skibidiRecovered.uiLibrary.CreateNoti({
 						Title = "Skibidi Hub | Fruit Stock",
-						Desc = text,
+						Desc = "Normal: " .. normalText .. " | Mirage: " .. mirageText,
 						ShowTime = 6,
 					})
 				end
-				lastStockStr = text
+				lastNormalStr = normalText
+				lastMirageStr = mirageText
 			end
 
 			StockSec.CreateButton({ Title = "Refresh Fruit Stock" }, function()
