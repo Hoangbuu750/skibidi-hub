@@ -154,12 +154,12 @@ function Library:MakeWindow(config)
 		IgnoreGuiInset = true,
 	}, parent)
 
-	-- Main Window (UIScale directly on MainWindow so Position is always 1:1 unscaled screen pixels)
+	-- Main Window (safe center slightly below Roblox topbar, UIScale directly on MainWindow)
 	local mainFrame = create("Frame", {
 		Name = "MainWindow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(680, 440),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.54, 0),
 		BackgroundColor3 = Theme.Window,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
@@ -180,9 +180,9 @@ function Library:MakeWindow(config)
 		if vp.X <= 0 or vp.Y <= 0 then
 			return 1
 		end
-		local sx = (vp.X - 32) / 680
-		local sy = (vp.Y - 32) / 440
-		return math.clamp(math.min(1, sx, sy), 0.55, 1)
+		local sx = (vp.X - 48) / 680
+		local sy = (vp.Y - 96) / 440
+		return math.clamp(math.min(1, sx, sy), 0.5, 1)
 	end
 
 	local function applyScale(instant)
@@ -210,10 +210,10 @@ function Library:MakeWindow(config)
 		Active = true,
 	}, mainFrame)
 
-	-- Dedicated drag hitzone covering the title area (works reliably on PC & Mobile)
+	-- Full-width drag hitzone across Titlebar (SearchBox & Minimize sit above at ZIndex 10)
 	local dragZone = create("TextButton", {
 		Name = "DragZone",
-		Size = UDim2.new(1, -220, 1, 0),
+		Size = UDim2.fromScale(1, 1),
 		Position = UDim2.new(0, 0, 0, 0),
 		BackgroundTransparency = 1,
 		Text = "",
@@ -267,6 +267,7 @@ function Library:MakeWindow(config)
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false,
+		ZIndex = 10,
 		BorderSizePixel = 0,
 	}, titlebar)
 	addCorner(searchBox, 6)
@@ -283,6 +284,7 @@ function Library:MakeWindow(config)
 		Font = Enum.Font.GothamBold,
 		TextSize = 15,
 		AutoButtonColor = false,
+		ZIndex = 10,
 		BorderSizePixel = 0,
 	}, titlebar)
 	addCorner(minBtn, 6)
@@ -332,14 +334,24 @@ function Library:MakeWindow(config)
 		BorderSizePixel = 0,
 	}, body)
 
-	-- Footer
+	-- Footer (also acts as a full-width drag handle so you can drag from bottom too)
 	local footer = create("Frame", {
 		Name = "Footer",
 		Size = UDim2.new(1, 0, 0, 28),
 		Position = UDim2.new(0, 0, 1, -28),
 		BackgroundColor3 = Theme.Sidebar,
 		BorderSizePixel = 0,
+		Active = true,
 	}, mainFrame)
+	local footerDrag = create("TextButton", {
+		Name = "FooterDragZone",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 5,
+	}, footer)
+	makeDraggable(footerDrag, mainFrame)
 	create("Frame", {
 		Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = Theme.Border,
