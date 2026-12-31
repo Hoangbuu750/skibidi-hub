@@ -17,9 +17,9 @@
     --text-primary: #eceef2;
     --text-secondary: #8c92a0;
     --text-muted: #585e6b;
-    --accent: #10b981;
-    --accent-soft: rgba(16, 185, 129, 0.14);
-    --accent-border: rgba(16, 185, 129, 0.35);
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.38);
     --radius-win: 10px;
     --radius-card: 8px;
     --radius-ctrl: 6px;
@@ -99,31 +99,31 @@
   .accent-dot:hover { transform: scale(1.15); }
   .accent-dot.active { box-shadow: 0 0 0 2px var(--bg-window), 0 0 0 3.5px var(--text-primary); }
 
-  .mini-pill {
+  .ski-logo {
     position: fixed;
-    bottom: 24px;
-    left: 24px;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    background: #000000;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    color: #f0f2f5;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    background: var(--bg-window);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-card);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(8px) scale(0.96);
-    transition: opacity 180ms var(--ease), transform 180ms var(--ease), border-color 150ms var(--ease);
-    z-index: 40;
+    justify-content: center;
+    cursor: grab;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    transition: border-color 150ms var(--ease), transform 120ms var(--ease);
+    z-index: 60;
   }
-  .mini-pill.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
-  .mini-pill:hover { border-color: var(--accent-border); }
-  .mini-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .ski-logo:active { cursor: grabbing; }
+  .ski-logo.closed { border-color: var(--border-strong); }
 
   .hub-window {
     position: fixed;
@@ -565,17 +565,14 @@
     <span class="tag">15 Tabs / 399 Controls</span>
     <span class="tag">LeftCtrl: Hide/Show</span>
     <div class="accent-dots" title="Switch Accent Color">
-      <button class="accent-dot active" data-accent="#10b981" data-soft="rgba(16,185,129,0.14)" data-border="rgba(16,185,129,0.38)" style="background:#10b981" aria-label="Emerald"></button>
-      <button class="accent-dot" data-accent="#38bdf8" data-soft="rgba(56,189,248,0.14)" data-border="rgba(56,189,248,0.38)" style="background:#38bdf8" aria-label="Sky"></button>
+      <button class="accent-dot" data-accent="#10b981" data-soft="rgba(16,185,129,0.14)" data-border="rgba(16,185,129,0.38)" style="background:#10b981" aria-label="Emerald"></button>
+      <button class="accent-dot active" data-accent="#38bdf8" data-soft="rgba(56,189,248,0.14)" data-border="rgba(56,189,248,0.38)" style="background:#38bdf8" aria-label="Sky"></button>
       <button class="accent-dot" data-accent="#f59e0b" data-soft="rgba(245,158,11,0.14)" data-border="rgba(245,158,11,0.38)" style="background:#f59e0b" aria-label="Amber"></button>
       <button class="accent-dot" data-accent="#e5e7eb" data-soft="rgba(229,231,235,0.12)" data-border="rgba(229,231,235,0.34)" style="background:#e5e7eb" aria-label="Monochrome"></button>
     </div>
   </div>
 
-  <button class="mini-pill" id="miniPill" title="Restore Skibidi Hub (LeftCtrl)">
-    <span class="dot"></span>
-    <span>Skibidi Hub</span>
-  </button>
+  <button class="ski-logo" id="skiLogo" title="Click to toggle UI, drag to move">SKI</button>
 
   <div class="hub-window" id="hubWindow">
     <div class="titlebar" id="titlebar">
@@ -638,7 +635,7 @@ const tabMetaEl = document.getElementById("tabMeta");
 const footerActiveEl = document.getElementById("footerActive");
 const searchInputEl = document.getElementById("searchInput");
 const hubWindow = document.getElementById("hubWindow");
-const miniPill = document.getElementById("miniPill");
+const skiLogo = document.getElementById("skiLogo");
 const toastStack = document.getElementById("toastStack");
 
 function notify(title, msg) {
@@ -895,10 +892,39 @@ searchInputEl.addEventListener("input", (e) => {
 
 function toggleMinimize() {
   const isMin = hubWindow.classList.toggle("minimized");
-  miniPill.classList.toggle("visible", isMin);
+  skiLogo.classList.toggle("closed", isMin);
 }
 document.getElementById("btnMinimize").addEventListener("click", toggleMinimize);
-miniPill.addEventListener("click", toggleMinimize);
+
+// Drag or click SKI logo
+let skiDrag = false, skiMoved = false, skiStartX = 0, skiStartY = 0, skiOrigX = 0, skiOrigY = 0;
+skiLogo.addEventListener("mousedown", (e) => {
+  skiDrag = true;
+  skiMoved = false;
+  const r = skiLogo.getBoundingClientRect();
+  skiStartX = e.clientX;
+  skiStartY = e.clientY;
+  skiOrigX = r.left;
+  skiOrigY = r.top;
+  skiLogo.style.transform = "none";
+  skiLogo.style.left = r.left + "px";
+  skiLogo.style.top = r.top + "px";
+});
+window.addEventListener("mousemove", (e) => {
+  if (!skiDrag) return;
+  const dx = e.clientX - skiStartX;
+  const dy = e.clientY - skiStartY;
+  if (Math.hypot(dx, dy) >= 6) {
+    skiMoved = true;
+    skiLogo.style.left = Math.max(8, Math.min(window.innerWidth - 48, skiOrigX + dx)) + "px";
+    skiLogo.style.top = Math.max(8, Math.min(window.innerHeight - 48, skiOrigY + dy)) + "px";
+  }
+});
+window.addEventListener("mouseup", () => {
+  if (!skiDrag) return;
+  skiDrag = false;
+  if (!skiMoved) toggleMinimize();
+});
 
 window.addEventListener("keydown", (e) => {
   if (e.code === "ControlLeft") {
