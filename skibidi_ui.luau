@@ -174,19 +174,19 @@ function Library:MakeWindow(config)
 	local function getAutoScale()
 		local cam = workspace.CurrentCamera
 		if not cam then
-			return 1
+			return 1.12
 		end
 		local vp = cam.ViewportSize
 		if vp.X <= 0 or vp.Y <= 0 then
-			return 1
+			return 1.12
 		end
-		local sx = (vp.X - 64) / 680
-		local sy = (vp.Y - 140) / 440
-		return math.clamp(math.min(1, sx, sy), 0.45, 1)
+		local sx = (vp.X - 28) / 680
+		local sy = (vp.Y - 52) / 440
+		return math.clamp(math.min(1.12, sx, sy), 0.65, 1.12)
 	end
 
 	local function applyScale(instant)
-		local target = math.clamp(getAutoScale() * userScale, 0.5, 1.4)
+		local target = math.clamp(getAutoScale() * userScale, 0.6, 1.5)
 		if instant then
 			uiScale.Scale = target
 		else
@@ -592,6 +592,52 @@ function Library:MakeWindow(config)
 		end
 	end)
 
+	local TAB_TAGS = {
+		["info"] = "IN",
+		["status"] = "ST",
+		["status & server"] = "ST",
+		["status and server"] = "ST",
+		["hop"] = "HP",
+		["setting farm"] = "SF",
+		["farming"] = "FM",
+		["stack farming"] = "SK",
+		["farming other"] = "FO",
+		["boss & material"] = "BM",
+		["christmas event"] = "XM",
+		["fishing"] = "FS",
+		["quest and item"] = "QI",
+		["sea event"] = "SE",
+		["dungeon lair"] = "DL",
+		["volcano event"] = "VE",
+		["upgrade race"] = "UR",
+		["mirage and race"] = "MR",
+		["get and upgrade items"] = "IT",
+		["raid and fruit"] = "RF",
+		["fruit and raid"] = "RF",
+		["localplayer"] = "LP",
+		["local player"] = "LP",
+		["esp"] = "ES",
+		["stats and esp"] = "ES",
+		["pvp"] = "PV",
+		["teleport"] = "TP",
+		["shop"] = "SH",
+		["shopping"] = "SH",
+		["setting"] = "CG",
+		["settings"] = "CG",
+	}
+
+	local function getTabTag(title)
+		local key = string.lower(tostring(title or ""))
+		if TAB_TAGS[key] then
+			return TAB_TAGS[key]
+		end
+		local a, b = string.match(title, "(%a)%S*%s+(%a)")
+		if a and b then
+			return string.upper(a .. b)
+		end
+		return string.upper(string.sub(title, 1, 2))
+	end
+
 	local function selectTab(tabObj)
 		if activeTab == tabObj then
 			return
@@ -605,6 +651,14 @@ function Library:MakeWindow(config)
 			})
 			tween(t.stroke, TWEEN_FAST, {
 				Transparency = isSel and 0.65 or 1,
+			})
+			tween(t.iconBox, TWEEN_FAST, {
+				BackgroundColor3 = isSel and Theme.AccentDark or Theme.Surface,
+				TextColor3 = isSel and Theme.Accent or Theme.TextMuted,
+			})
+			tween(t.iconStroke, TWEEN_FAST, {
+				Color = isSel and Theme.Accent or Theme.Border,
+				Transparency = isSel and 0.45 or 0,
 			})
 			tween(t.label, TWEEN_FAST, {
 				TextColor3 = isSel and Theme.TextPrimary or Theme.TextSecondary,
@@ -633,16 +687,30 @@ function Library:MakeWindow(config)
 
 		local indicator = create("Frame", {
 			Size = UDim2.new(0, 3, 0, 14),
-			Position = UDim2.new(0, 4, 0.5, -7),
+			Position = UDim2.new(0, 3, 0.5, -7),
 			BackgroundColor3 = Theme.Accent,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 		}, tabBtn)
 		addCorner(indicator, 2)
 
+		-- Crisp 18x18 zero-dependency geometric icon badge
+		local iconBox = create("TextLabel", {
+			Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.new(0, 10, 0.5, -9),
+			BackgroundColor3 = Theme.Surface,
+			Text = getTabTag(tabTitle),
+			TextColor3 = Theme.TextMuted,
+			Font = Enum.Font.Code,
+			TextSize = 9,
+			BorderSizePixel = 0,
+		}, tabBtn)
+		addCorner(iconBox, 4)
+		local iconStroke = addStroke(iconBox, Theme.Border, 1, 0)
+
 		local label = create("TextLabel", {
-			Size = UDim2.new(1, -44, 1, 0),
-			Position = UDim2.new(0, 14, 0, 0),
+			Size = UDim2.new(1, -60, 1, 0),
+			Position = UDim2.new(0, 34, 0, 0),
 			BackgroundTransparency = 1,
 			Text = tabTitle,
 			TextColor3 = Theme.TextSecondary,
@@ -694,6 +762,8 @@ function Library:MakeWindow(config)
 		local tabObj = {
 			btn = tabBtn,
 			stroke = tabStroke,
+			iconBox = iconBox,
+			iconStroke = iconStroke,
 			label = label,
 			indicator = indicator,
 			page = page,
