@@ -10037,6 +10037,53 @@ do
 
 			print("[Skibidi Hub] Loading 02_status_server.lua (18%)")
 			PageStatusAndServer = Main.CreatePage({ Page_Name = "Status", Page_Title = "Status" })
+		do
+			local StockSec = PageStatusAndServer.CreateSection("Fruit Stock")
+			local normalStockLbl = StockSec.CreateLabel({ Title = "Normal Stock (In Sale)", Desc = "Loading..." })
+			local lastStockStr = nil
+
+			local function refreshFruitStock(showNoti)
+				local ok, list = pcall(function()
+					local rem = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+					local commF = rem and rem:FindFirstChild("CommF_")
+					if not commF then return nil end
+					return commF:InvokeServer("GetFruits", false)
+				end)
+				if not ok or type(list) ~= "table" then
+					normalStockLbl.SetDesc("Unable to fetch stock")
+					return
+				end
+				local onSale = {}
+				for _, item in ipairs(list) do
+					if type(item) == "table" and item.OnSale and type(item.Name) == "string" then
+						table.insert(onSale, item.Name)
+					end
+				end
+				local text = #onSale > 0 and table.concat(onSale, ", ") or "None"
+				normalStockLbl.SetDesc(text)
+				if showNoti or (lastStockStr ~= nil and lastStockStr ~= text) then
+					skibidiRecovered.uiLibrary.CreateNoti({
+						Title = "Skibidi Hub | Fruit Stock",
+						Desc = text,
+						ShowTime = 6,
+					})
+				end
+				lastStockStr = text
+			end
+
+			StockSec.CreateButton({ Title = "Refresh Fruit Stock" }, function()
+				refreshFruitStock(true)
+			end)
+
+			task.spawn(function()
+				task.wait(2)
+				refreshFruitStock(false)
+				while true do
+					task.wait(60)
+					refreshFruitStock(false)
+				end
+			end)
+		end
 			SectionStatus = PageStatusAndServer.CreateSection("Status")
 			TimerLabel = SectionStatus.CreateLabel({ Title = "Timer" })
 			TimerServerLabel = SectionStatus.CreateLabel({ Title = "Timer Server" })
