@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skibidi Hub — Full UI Prototype (15 Tabs / 399 Controls)</title>
+<style>
+  :root {
+    --bg-stage: #07080a;
+    --bg-window: #0d0e11;
+    --bg-sidebar: #101216;
+    --bg-surface: #15171c;
+    --bg-surface-hover: #1b1e25;
+    --bg-input: #0b0c0f;
+    --border-subtle: rgba(255, 255, 255, 0.065);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --text-primary: #eceef2;
+    --text-secondary: #8c92a0;
+    --text-muted: #585e6b;
+    --accent: #10b981;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-border: rgba(16, 185, 129, 0.35);
+    --radius-win: 10px;
+    --radius-card: 8px;
+    --radius-ctrl: 6px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ui-scale: 1;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-stage);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.03), transparent 55%),
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .proto-bar {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(13, 14, 17, 0.92);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    z-index: 50;
+  }
+  .proto-bar span.tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .accent-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .accent-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+  .accent-dot:hover { transform: scale(1.15); }
+  .accent-dot.active { box-shadow: 0 0 0 2px var(--bg-window), 0 0 0 3.5px var(--text-primary); }
+
+  .mini-pill {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-window);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px) scale(0.96);
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease), border-color 150ms var(--ease);
+    z-index: 40;
+  }
+  .mini-pill.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+  .mini-pill:hover { border-color: var(--accent-border); }
+  .mini-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  .hub-window {
+    position: fixed;
+    width: 780px;
+    height: 520px;
+    background: var(--bg-window);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-win);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform-origin: center center;
+    transform: scale(var(--ui-scale));
+    transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+  }
+  .hub-window.minimized {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(calc(var(--ui-scale) * 0.96)) translateY(10px);
+  }
+
+  .titlebar {
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px 0 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-window);
+    cursor: grab;
+  }
+  .titlebar:active { cursor: grabbing; }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.04em;
+  }
+  .brand-title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding-left: 8px;
+    border-left: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+  }
+
+  .titlebar-actions { display: flex; align-items: center; gap: 6px; }
+
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-input {
+    width: 196px;
+    height: 28px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-ctrl);
+    padding: 0 28px 0 26px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: var(--font-sans);
+    outline: none;
+    transition: border-color 150ms var(--ease), width 180ms var(--ease);
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus { border-color: var(--accent-border); width: 236px; }
+  .search-icon {
+    position: absolute;
+    left: 8px;
+    width: 13px;
+    height: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-kbd {
+    position: absolute;
+    right: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 16px;
+    pointer-events: none;
+  }
+
+  .win-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  .win-btn:hover { background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
+  .win-btn:active { transform: scale(0.95); }
+
+  .hub-body { flex: 1; display: flex; min-height: 0; }
+
+  .sidebar {
+    width: 196px;
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    padding: 10px 8px;
+    overflow-y: auto;
+    gap: 12px;
+  }
+
+  .nav-group-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 0 8px 4px;
+  }
+
+  .nav-list { display: flex; flex-direction: column; gap: 2px; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6.5px 9px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-ctrl);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  .nav-item:hover { background: rgba(255, 255, 255, 0.035); color: var(--text-primary); }
+  .nav-item.active { background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
+  .nav-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .nav-item-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-indicator {
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background 160ms var(--ease);
+    flex-shrink: 0;
+  }
+  .nav-item.active .nav-indicator { background: var(--accent); }
+  .nav-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 1px 5px;
+    border-radius: 4px;
+    display: none;
+    flex-shrink: 0;
+  }
+  .nav-badge.show { display: inline-block; }
+
+  .content { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg-window); }
+
+  .content-header {
+    padding: 12px 18px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .content-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .content-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+  .content-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); }
+
+  .section { display: flex; flex-direction: column; gap: 6px; }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    margin-bottom: 2px;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+  }
+  .section-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .status-tile {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .status-label { font-size: 11.5px; font-weight: 500; color: var(--text-primary); }
+  .status-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+
+  .ctrl-row {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    transition: border-color 140ms var(--ease), background 140ms var(--ease);
+  }
+  .ctrl-row:hover { border-color: var(--border-strong); background: var(--bg-surface-hover); }
+  .ctrl-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ctrl-name { font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
+  .ctrl-desc { font-size: 11px; color: var(--text-secondary); }
+  .ctrl-tab-tag {
+    display: inline-block;
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    padding: 0 5px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: #232730;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 180ms var(--ease), border-color 180ms var(--ease);
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #9ca3af;
+    transition: transform 180ms var(--ease), background 180ms var(--ease);
+  }
+  .toggle.on { background: var(--accent-soft); border-color: var(--accent-border); }
+  .toggle.on::after { transform: translateX(16px); background: var(--accent); }
+
+  .select-ctrl {
+    height: 28px;
+    max-width: 190px;
+    min-width: 130px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-ctrl);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    padding: 0 8px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease);
+  }
+  .select-ctrl:hover, .select-ctrl:focus { border-color: var(--accent-border); }
+
+  .text-ctrl {
+    height: 28px;
+    width: 180px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-ctrl);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 0 9px;
+    outline: none;
+    transition: border-color 140ms var(--ease);
+  }
+  .text-ctrl:focus { border-color: var(--accent-border); }
+
+  .slider-wrap { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .slider-val {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    min-width: 44px;
+    text-align: center;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 120px;
+    height: 4px;
+    background: #252932;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    border: 2px solid var(--accent);
+    cursor: pointer;
+  }
+
+  .action-btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--radius-ctrl);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 100ms var(--ease);
+  }
+  .action-btn:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+  .action-btn:active { transform: scale(0.97); }
+
+  .footer-bar {
+    height: 30px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-sidebar);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+  .footer-left { display: flex; align-items: center; gap: 10px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  .toast-stack {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--bg-window);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-card);
+    padding: 9px 13px;
+    min-width: 240px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    animation: toastIn 180ms var(--ease) forwards;
+  }
+  .toast-title { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .toast-msg { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .empty-state {
+    padding: 36px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    border: 1px dashed var(--border-subtle);
+    border-radius: var(--radius-card);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="proto-bar">
+    <span>Skibidi Hub Full Prototype</span>
+    <span class="tag">15 Tabs / 399 Controls</span>
+    <span class="tag">LeftCtrl: Hide/Show</span>
+    <div class="accent-dots" title="Switch Accent Color">
+      <button class="accent-dot active" data-accent="#10b981" data-soft="rgba(16,185,129,0.14)" data-border="rgba(16,185,129,0.38)" style="background:#10b981" aria-label="Emerald"></button>
+      <button class="accent-dot" data-accent="#38bdf8" data-soft="rgba(56,189,248,0.14)" data-border="rgba(56,189,248,0.38)" style="background:#38bdf8" aria-label="Sky"></button>
+      <button class="accent-dot" data-accent="#f59e0b" data-soft="rgba(245,158,11,0.14)" data-border="rgba(245,158,11,0.38)" style="background:#f59e0b" aria-label="Amber"></button>
+      <button class="accent-dot" data-accent="#e5e7eb" data-soft="rgba(229,231,235,0.12)" data-border="rgba(229,231,235,0.34)" style="background:#e5e7eb" aria-label="Monochrome"></button>
+    </div>
+  </div>
+
+  <button class="mini-pill" id="miniPill" title="Restore Skibidi Hub (LeftCtrl)">
+    <span class="dot"></span>
+    <span>Skibidi Hub</span>
+  </button>
+
+  <div class="hub-window" id="hubWindow">
+    <div class="titlebar" id="titlebar">
+      <div class="brand">
+        <div class="brand-mark">SH</div>
+        <div class="brand-title">Skibidi Hub</div>
+        <div class="brand-sub">Blox Fruits</div>
+      </div>
+
+      <div class="titlebar-actions">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <input class="search-input" id="searchInput" type="text" placeholder="Search 399 options..." autocomplete="off" />
+          <span class="search-kbd">/</span>
+        </div>
+        <button class="win-btn" id="btnMinimize" title="Minimize (LeftCtrl)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hub-body">
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="content">
+        <div class="content-header">
+          <div class="content-title" id="tabTitle">Info And Status</div>
+          <div class="content-meta" id="tabMeta">0 active</div>
+        </div>
+        <div class="content-scroll" id="contentScroll"></div>
+      </main>
+    </div>
+
+    <div class="footer-bar">
+      <div class="footer-left">
+        <span><span class="live-dot"></span> Ready</span>
+        <span>skibidi_hub.json</span>
+      </div>
+      <div id="footerActive">Active toggles: 0</div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+</div>
+
+<script>
+const TABS = [{"id": "Info", "title": "Info And Status", "group": "Overview", "sections": [{"title": "Status Server", "controls": [{"type": "paragraph", "name": "Game Time", "desc": "Live status"}, {"type": "paragraph", "name": "Mirage Island", "desc": "Status:"}, {"type": "paragraph", "name": "Kitsune Island", "desc": "Status:"}, {"type": "paragraph", "name": "Prehistoric Island", "desc": "Status:"}, {"type": "paragraph", "name": "Frozen Dimension", "desc": "Status:"}, {"type": "paragraph", "name": "Rip Indra", "desc": "Status:"}, {"type": "paragraph", "name": "Dough King", "desc": "Status:"}, {"type": "paragraph", "name": "Full Moon", "desc": "Live status"}, {"type": "paragraph", "name": "Legendary Sword", "desc": "Status:"}, {"type": "paragraph", "name": "Cake Prince", "desc": "Live status"}, {"type": "paragraph", "name": "Bone", "desc": "Live status"}]}]}, {"id": "Christmas", "title": "Christmas Event", "group": "Farming & Events", "sections": [{"title": "Status", "controls": [{"type": "paragraph", "name": "Christmas Event", "desc": "Loading..."}]}, {"title": "Candy", "controls": [{"type": "toggle", "name": "Auto Candy", "desc": "Breaks gift boxes and beats the thieves for Stockings and Ornaments", "value": false}, {"type": "toggle", "name": "Ignore Thieves", "desc": "Only breaks the boxes", "value": false}]}, {"title": "Christmas Present", "controls": [{"type": "toggle", "name": "Auto Christmas Present", "desc": "Picks up your gift from the giant present every hour", "value": false}, {"type": "dropdown", "name": "After Collecting", "desc": "What to do with the gift", "options": ["Store", "Open", "Keep"], "value": "Store"}]}, {"title": "Santa Deliveries", "controls": [{"type": "toggle", "name": "Auto Delivery", "desc": "Delivers Santa's presents into the chimneys for Candy, 8 every 30 minutes", "value": false}, {"type": "toggle", "name": "Auto Restock Delivery", "desc": "Uses 10 Stockings for 8 more deliveries", "value": false}]}, {"title": "Krampus Boss", "controls": [{"type": "toggle", "name": "Auto Krampus", "desc": "Enters the open portal, fights Krampus, takes the loot and leaves", "value": false}, {"type": "toggle", "name": "Dodge Krampus Attacks", "desc": "", "value": true}, {"type": "toggle", "name": "Auto Summon Krampus", "desc": "Uses 10 Stockings and 30 Ornaments each time", "value": false}]}, {"title": "Candy Shop", "controls": [{"type": "paragraph", "name": "Candy Shop", "desc": "Loading..."}, {"type": "dropdown", "name": "Things To Buy", "desc": "Stats Refund and Race Reroll are only bought with Buy Once", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Candy Shop", "desc": "Keeps buying the picked things with your Candy", "value": false}, {"type": "button", "name": "Buy Once", "desc": "Buys every picked thing one time", "actionText": "Run"}, {"type": "slider", "name": "Keep Candy For Later", "desc": "", "min": 0, "max": 5000, "value": 0}, {"type": "slider", "name": "Times Per Thing (0 = no limit)", "desc": "", "min": 0, "max": 100, "value": 0}, {"type": "toggle", "name": "2x EXP Only When It Ran Out", "desc": "", "value": true}]}, {"title": "Winter Gacha", "controls": [{"type": "paragraph", "name": "Winter Gacha", "desc": "Loading..."}, {"type": "toggle", "name": "Auto Winter Gacha", "desc": "Flies to the gacha NPC and rolls, 250 Candy per roll", "value": false}, {"type": "slider", "name": "Gacha Keep Candy", "desc": "", "min": 0, "max": 5000, "value": 0}]}]}, {"id": "Main", "title": "Farming", "group": "Farming & Events", "sections": [{"title": "General", "controls": [{"type": "dropdown", "name": "Select Weapon", "desc": "", "options": ["Melee", "Sword", "Blox Fruit", "Gun"], "value": "Melee"}, {"type": "dropdown", "name": "UI Scale", "desc": "", "options": ["Small", "Normal", "Big"], "value": "Normal"}]}, {"title": "Farming", "controls": [{"type": "toggle", "name": "Auto Farm Level", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Nearest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Factory Raid", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Pirate Raid", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Ectoplasm", "desc": "", "value": false}]}, {"title": "Chest", "controls": [{"type": "toggle", "name": "Auto Farm Chest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Chest Bypass", "desc": "", "value": false}, {"type": "toggle", "name": "Stop Farm for FOD & Chalice", "desc": "", "value": true}]}, {"title": "Berry", "controls": [{"type": "toggle", "name": "Auto Farm Berry", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Berry + Hop", "desc": "", "value": false}]}, {"title": "Farm Mob", "controls": [{"type": "dropdown", "name": "Select Mob", "desc": "", "options": ["Bandit", "Monkey", "Gorilla", "Pirate", "Brute", "Desert Bandit", "Desert Officer", "Snow Bandit", "Snowman", "Chief Petty Officer", "Sky Bandit", "Dark Master", "Toga Warrior", "Gladiator", "Military Soldier", "Military Spy", "Fishman Warrior", "Fishman Commando", "God's Guard", "Shanda", "Royal Squad", "Royal Soldier", "Galley Pirate", "Galley Captain"], "value": "Bandit"}, {"type": "dropdown", "name": "Select Mob", "desc": "", "options": ["Raider", "Mercenary", "Swan Pirate", "Factory Staff", "Marine Lieutenant", "Marine Captain", "Zombie", "Vampire", "Snow Trooper", "Winter Warrior", "Lab Subordinate", "Horned Warrior", "Magma Ninja", "Lava Pirate", "Ship Deckhand", "Ship Engineer", "Ship Steward", "Ship Officer", "Arctic Warrior", "Snow Lurker", "Sea Soldier", "Water Fighter"], "value": "Raider"}, {"type": "dropdown", "name": "Select Mob", "desc": "", "options": ["Pirate Millionaire", "Dragon Crew Warrior", "Dragon Crew Archer", "Female Islander", "Giant Islander", "Marine Commodore", "Marine Rear Admiral", "Fishman Raider", "Fishman Captain", "Forest Pirate", "Mythological Pirate", "Jungle Pirate", "Musketeer Pirate", "Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy", "Peanut Scout", "Peanut President", "Ice Cream Chef", "Ice Cream Commander", "Cookie Crafter", "Cake Guard", "Baking Staff", "Head Baker", "Cocoa Warrior", "Chocolate Bar Battler", "Sweet Thief", "Candy Rebel", "Candy Pirate", "Snow Demon", "Isle Outlaw", "Island Boy", "Sun-kissed Warrior", "Isle Champion"], "value": "Pirate Millionaire"}, {"type": "toggle", "name": "Auto Farm Mob", "desc": "", "value": false}]}, {"title": "Farm Island", "controls": [{"type": "dropdown", "name": "Select Island", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Farm Island", "desc": "", "value": false}]}, {"title": "Elite Hunter", "controls": [{"type": "paragraph", "name": "Elite Hunter", "desc": "Status:  | Killed: 0"}, {"type": "toggle", "name": "Auto Farm Elite Hunter", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Elite Hunter + Hop", "desc": "", "value": false}]}, {"title": "Rip Indra", "controls": [{"type": "toggle", "name": "Auto Farm Rip Indra", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Unlocked Haki", "desc": "", "value": false}]}, {"title": "Cake Prince", "controls": [{"type": "paragraph", "name": "Cake Princes", "desc": "Live status"}, {"type": "toggle", "name": "Auto Farm Cake Prince", "desc": "", "value": false}, {"type": "toggle", "name": "Accept Quests", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Summon Cake Prince", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Dough King", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Dough King Fully", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Dough King + Hop", "desc": "", "value": false}]}, {"title": "Bone", "controls": [{"type": "paragraph", "name": "Bones", "desc": "Live status"}, {"type": "toggle", "name": "Auto Farm Bone", "desc": "", "value": false}, {"type": "toggle", "name": "Accept Quests", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Random Bones", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Soul Reaper", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Try Luck Gravestone", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Pray Gravestone", "desc": "", "value": false}]}, {"title": "Tyrant of the Skies", "controls": [{"type": "paragraph", "name": "Boss Spawn", "desc": "Live status"}, {"type": "paragraph", "name": "Check Status Eyes", "desc": "Live status"}, {"type": "toggle", "name": "Auto Farm Tyrant of the Skies", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Summon Tyrant of the Skies", "desc": "", "value": false}]}, {"title": "Material", "controls": [{"type": "dropdown", "name": "Select Material", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Farm Material", "desc": "", "value": false}]}, {"title": "Boss", "controls": [{"type": "dropdown", "name": "Select Boss", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Farm Boss", "desc": "", "value": false}, {"type": "toggle", "name": "Accept Quests", "desc": "", "value": true}, {"type": "toggle", "name": "Auto Farm All Boss", "desc": "", "value": false}]}, {"title": "Mastery", "controls": [{"type": "dropdown", "name": "Choose Island", "desc": "", "options": ["Cake", "Bone"], "value": "Cake"}, {"type": "slider", "name": "NPC Health % Switch to Weapon", "desc": "Switches to mastery weapon moves when NPC HP drops below this percent", "min": 10, "max": 95, "value": 70}, {"type": "dropdown", "name": "Select Skills", "desc": "Select which skills to spam (locked skills are auto-skipped)", "options": ["Z", "X", "C", "V", "F", "Y"], "value": "Z"}, {"type": "toggle", "name": "Auto Mastery Fruits", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Mastery Gun", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Mastery All Sword", "desc": "", "value": false}]}]}, {"id": "Fish", "title": "Fishing", "group": "Farming & Events", "sections": [{"title": "Fishing", "controls": [{"type": "dropdown", "name": "Select Fishing Rod", "desc": "", "options": ["Fishing Rod", "Gold Rod", "Shark Rod", "Shell Rod", "Treasure Rod"], "value": "Fishing Rod"}, {"type": "dropdown", "name": "Select Bait", "desc": "", "options": ["Basic Bait", "Kelp Bait", "Good Bait", "Abyssal Bait", "Frozen Bait", "Epic Bait", "Carnivore Bait"], "value": "Basic Bait"}, {"type": "toggle", "name": "Auto Buy Bait", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Fishing", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Sell Fish", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Quest Fishing", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Complete Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Spam Skill Z", "desc": "", "value": false}]}]}, {"id": "Quests", "title": "Quest And Item", "group": "Progression", "sections": [{"title": "General", "controls": [{"type": "toggle", "name": "Auto Quest Sea 2", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Quest Sea 3", "desc": "", "value": false}]}, {"title": "Tushita + Yama", "controls": [{"type": "toggle", "name": "Auto Tushita Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Yama Sword", "desc": "", "value": false}]}, {"title": "Skull Guitar", "controls": [{"type": "paragraph", "name": "Skull Guitar Quests", "desc": "Live status"}, {"type": "toggle", "name": "Auto Skull Guitar", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Farm Material Skull Guitar", "desc": "", "value": false}]}, {"title": "Cursed Dual Katana", "controls": [{"type": "paragraph", "name": "Number Cursed Dual Katana quests", "desc": "Quest Numbers :"}, {"type": "toggle", "name": "Auto Get CDK Last Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Yama CDK", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Tushita CDK", "desc": "", "value": false}]}, {"title": "True Triple Katana", "controls": [{"type": "button", "name": "Buy Legendary Sword", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy True Triple Katana Sword", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Tween to Legendary Sword Dealer", "desc": "", "value": false}]}, {"title": "Rengoku", "controls": [{"type": "toggle", "name": "Auto Rengoku Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Key Rengoku", "desc": "", "value": false}]}, {"title": "Sword", "controls": [{"type": "toggle", "name": "Auto Pole V1", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Pole V2", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Saw Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Saber Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Warden Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Long Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Canvendish Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Twin Hooks", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Bigmom", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Midnight Blade", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Black Spikey", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Dragon Trident", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Bisento V2", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Dark Blade V3", "desc": "", "value": false}]}, {"title": "Accessories", "controls": [{"type": "toggle", "name": "Auto Usoap's Hat", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Marine Coat", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Swan Coat", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Swan Glasses", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Lei Accessory", "desc": "", "value": false}]}, {"title": "Gun", "controls": [{"type": "toggle", "name": "Auto Serpent Bow", "desc": "", "value": false}]}, {"title": "Other", "controls": [{"type": "toggle", "name": "Auto Cybrog", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Darkbeard", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Unlocked DonSwan", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Done Bartilo Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Done Citizen Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Training Dummy", "desc": "", "value": false}]}, {"title": "Haki Color", "controls": [{"type": "button", "name": "Buy Buso Colors", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Rainbow Haki", "desc": "", "value": false}, {"type": "toggle", "name": "Accept Rainbow Haki Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Teleport Barista Cousin", "desc": "", "value": false}]}, {"title": "Observation", "controls": [{"type": "toggle", "name": "Auto Farm Observation", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Observation V2", "desc": "", "value": false}]}, {"title": "Fighting Style", "controls": [{"type": "toggle", "name": "Auto Superhuman", "desc": "", "value": false}, {"type": "toggle", "name": "Auto DeathStep", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Sharkman Karate", "desc": "", "value": false}, {"type": "toggle", "name": "Auto ElectricClaw", "desc": "", "value": false}, {"type": "toggle", "name": "Auto DragonTalon", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Godhuman", "desc": "", "value": false}, {"type": "toggle", "name": "Auto SanguineArt", "desc": "", "value": false}]}]}, {"id": "SeaEvent", "title": "Sea Event", "group": "Progression", "sections": [{"title": "General", "controls": [{"type": "button", "name": "Remove Lighting Effect", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Ship Speed Modifier", "desc": "", "value": false}, {"type": "slider", "name": "Ship Speed", "desc": "", "min": 0, "max": 1000, "value": 300}, {"type": "toggle", "name": "Auto Press W", "desc": "", "value": false}, {"type": "toggle", "name": "No Clip Ship", "desc": "", "value": false}]}, {"title": "Sea Event", "controls": [{"type": "dropdown", "name": "Select Boats", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "button", "name": "Buy Boats", "desc": "", "actionText": "Run"}, {"type": "dropdown", "name": "Select Sea Level", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Sail Boat", "desc": "", "value": false}]}, {"title": "Sea Event Entity", "controls": [{"type": "toggle", "name": "Auto Shark", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Piranha", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Terror Shark", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Fish Crew Member", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Haunted Crew Member", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Attack PirateGrandBrigade", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Attack Fish Boat", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Attack Sea Beast", "desc": "", "value": false}]}, {"title": "Sea Event Crafting", "controls": [{"type": "button", "name": "Craft SharkTooth", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft TerrorJaw", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft SharkAnchor", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft LeviathanCrown", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft LeviathanShield", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft LeviathanBoat", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft LegendaryScroll", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft MythicalScroll", "desc": "", "actionText": "Run"}]}, {"title": "Kitsune Event", "controls": [{"type": "paragraph", "name": "Kitsune Island Status", "desc": "Live status"}, {"type": "toggle", "name": "Auto Find Kitsune Island", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Teleport to Shrine Actived", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Azure Ember", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Trade Azure Ember", "desc": "", "value": false}, {"type": "button", "name": "Trade Azure Ember", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Talk with kitsune statue", "desc": "", "actionText": "Run"}]}, {"title": "Frozen Dimension", "controls": [{"type": "paragraph", "name": "FrozenDimension Status", "desc": "Live status"}, {"type": "paragraph", "name": "Spy Status", "desc": "Live status"}, {"type": "button", "name": "Buy Spy", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Teleport Frozen Dimension", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Drive To Hydra Island", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Attack Leviathan", "desc": "", "value": false}]}]}, {"id": "Prehistoric", "title": "Volcano Event", "group": "Progression", "sections": [{"title": "Dojo", "controls": [{"type": "button", "name": "Teleport To Dragon Dojo", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Dojo Trainer", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Dragon Hunter", "desc": "", "value": false}]}, {"title": "Droco Trial", "controls": [{"type": "toggle", "name": "Tween To Upgrade Droco Trial", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Draco V1", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Draco V2", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Draco V3", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Relic Draco Trial", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Train Droco v4", "desc": "", "value": false}, {"type": "toggle", "name": "Tween to Droco Trials", "desc": "", "value": false}, {"type": "toggle", "name": "Swap Drago Race", "desc": "", "value": false}, {"type": "toggle", "name": "Upgrade Dragon Talon With Uzoth", "desc": "", "value": false}]}, {"title": "Volcano Crafting", "controls": [{"type": "button", "name": "Craft Dragonheart", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft Dragonstorm", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft Dino Hood", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Craft T-Rex Skull", "desc": "", "actionText": "Run"}]}, {"title": "Prehistoric Island", "controls": [{"type": "paragraph", "name": "Prehistoric Island Status", "desc": "Live status"}, {"type": "button", "name": "Craft Volcanic Magnet", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Craft Volcanic Magnet", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Find Prehistoric Island", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Start Volcano Event", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Patch Volcano Event", "desc": "", "value": false}, {"type": "toggle", "name": "Kill Aura", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Dino Bones", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Dragon Eggs", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Reset When Complete Volcano", "desc": "", "value": false}]}]}, {"id": "Race", "title": "Mirage And Race", "group": "Progression", "sections": [{"title": "Mirage Island", "controls": [{"type": "paragraph", "name": "FullMoon Status", "desc": "Live status"}, {"type": "paragraph", "name": "Mirage Island Status", "desc": "Live status"}, {"type": "toggle", "name": "Auto Find Mirage Island", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Mirage Island", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Tween To Mirage Island", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Tween To Highest Point", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Gear", "desc": "", "value": false}, {"type": "toggle", "name": "Change Transparency can see", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Tween Advanced Fruit Dealer", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Mirage Chest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Look At Moon", "desc": "", "value": false}, {"type": "toggle", "name": "Look Moon + Auto V3", "desc": "", "value": false}, {"type": "button", "name": "Talk With Stone", "desc": "", "actionText": "Run"}]}, {"title": "Races V2 And V3", "controls": [{"type": "toggle", "name": "Auto Upgrade Mink", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Upgrade Human", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Upgrade Angel", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Upgrade FishMan", "desc": "", "value": false}]}, {"title": "Trial Race V4", "controls": [{"type": "paragraph", "name": "Tiers V4 Status", "desc": "Live status"}, {"type": "toggle", "name": "Auto Pull Lever", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Train V4", "desc": "", "value": false}, {"type": "button", "name": "Teleport to Temple of Time", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Teleport to Ancient One", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Teleport to Ancient Clock", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Teleport to Race Doors", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Complete Trial Race", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Kill Player After Trial", "desc": "", "value": false}]}]}, {"id": "Raids", "title": "Fruit And Raid", "group": "Combat & World", "sections": [{"title": "Fruit", "controls": [{"type": "paragraph", "name": "Stock Fruit", "desc": "Loading..."}, {"type": "toggle", "name": "Auto Random Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Drop Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Store Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Tween to Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Collect Fruit", "desc": "", "value": false}, {"type": "dropdown", "name": "Select Fruit Shop", "desc": "", "options": ["Rocket-Rocket", "Spin-Spin", "Blade-Blade", "Spring-Spring", "Bomb-Bomb", "Smoke-Smoke", "Spike-Spike", "Flame-Flame", "Ice-Ice", "Sand-Sand", "Dark-Dark", "Eagle-Eagle", "Diamond-Diamond", "Light-Light", "Rubber-Rubber", "Ghost-Ghost", "Magma-Magma", "Quake-Quake", "Buddha-Buddha", "Love-Love", "Creation-Creation", "Spider-Spider", "Sound-Sound", "Phoenix-Phoenix", "Portal-Portal", "Lightning-Lightning", "Pain-Pain", "Blizzard-Blizzard", "Gravity-Gravity", "T-Rex-T-Rex", "Mammoth-Mammoth", "Dough-Dough", "Shadow-Shadow", "Venom-Venom", "Gas-Gas", "Control-Control", "Spirit-Spirit", "Leopard-Leopard", "Yeti-Yeti", "Kitsune-Kitsune"], "value": "Rocket-Rocket"}, {"type": "toggle", "name": "Auto Buy Fruit Shop", "desc": "", "value": false}]}, {"title": "Raid", "controls": [{"type": "dropdown", "name": "Select Chip", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Select Raid Chip", "desc": "", "value": false}, {"type": "toggle", "name": "Get Fruit In Inventory Below 1M", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Buy Chip", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Buy Chip Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Start Raid", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Raid + Next Island", "desc": "", "value": false}, {"type": "toggle", "name": "Kill Aura (Island 4 & 5)", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Awakening", "desc": "", "value": false}, {"type": "toggle", "name": "Teleport To Lab", "desc": "", "value": false}]}, {"title": "Law", "controls": [{"type": "button", "name": "Buy Chip Law", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Start Law", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Buy Microchip Law", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Start Law", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Kill Law", "desc": "", "value": false}]}, {"title": "Dungeon", "controls": [{"type": "toggle", "name": "Auto Dungeon", "desc": "", "value": false}, {"type": "toggle", "name": "TP Exit (1)", "desc": "", "value": false}, {"type": "toggle", "name": "TP Exit (2)", "desc": "", "value": false}, {"type": "toggle", "name": "TP Exit (3)", "desc": "", "value": false}, {"type": "toggle", "name": "TP Exit (4)", "desc": "", "value": false}]}]}, {"id": "Combat", "title": "Local Player", "group": "Combat & World", "sections": [{"title": "Combat", "controls": [{"type": "paragraph", "name": "All Players On Server", "desc": "Live status"}, {"type": "paragraph", "name": "Aimbot Status", "desc": "Live status"}, {"type": "dropdown", "name": "Select Players", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Teleport To Select Players", "desc": "", "value": false}, {"type": "toggle", "name": "Spectate Select Players", "desc": "", "value": false}, {"type": "dropdown", "name": "Select Aim Method", "desc": "", "options": ["Aim Player", "Nearest Aim"], "value": "Aim Player"}, {"type": "toggle", "name": "Aimbot Method Skills", "desc": "", "value": false}, {"type": "toggle", "name": "Aimbot Camera Closet Players", "desc": "", "value": false}]}, {"title": "Quest Player", "controls": [{"type": "button", "name": "Get player quest", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Auto Get Player Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Kill Player Quest", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Enable PvP", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Safe Mode", "desc": "", "value": false}]}, {"title": "Local Player Setting", "controls": [{"type": "toggle", "name": "Enable Fly", "desc": "", "value": false}, {"type": "slider", "name": "Speed Fly Mode", "desc": "", "min": 10, "max": 200, "value": 50}, {"type": "toggle", "name": "Dash No Cooldown", "desc": "", "value": false}, {"type": "toggle", "name": "Instance Mink V3 [ INF ]", "desc": "", "value": false}, {"type": "toggle", "name": "Instance Energy [ INF ]", "desc": "", "value": false}, {"type": "toggle", "name": "Instance Soru [ INF ]", "desc": "", "value": false}, {"type": "toggle", "name": "Instance Observation Range [ INF ]", "desc": "", "value": false}, {"type": "toggle", "name": "Ignore Same Teams", "desc": "", "value": false}, {"type": "toggle", "name": "Accept Allies", "desc": "", "value": false}]}]}, {"id": "Esp", "title": "Stats And Esp", "group": "Combat & World", "sections": [{"title": "Stats", "controls": [{"type": "slider", "name": "Stats Value", "desc": "", "min": 0, "max": 1000, "value": 10}, {"type": "toggle", "name": "Auto Melee", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Swords", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Gun", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Blox Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Defense", "desc": "", "value": false}]}, {"title": "Esp", "controls": [{"type": "toggle", "name": "Esp Berry", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Player", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Chest", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Fruit", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Island", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Flower", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Legendary Sword", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Haki Color", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Gear", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Sea Event Island", "desc": "", "value": false}, {"type": "toggle", "name": "Esp Advanced Dealer", "desc": "", "value": false}]}]}, {"id": "Travel", "title": "Teleport", "group": "Combat & World", "sections": [{"title": "Sea", "controls": [{"type": "button", "name": "Travel Sea 1", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Travel Sea 2", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Travel Sea 3", "desc": "", "actionText": "Run"}]}, {"title": "Island", "controls": [{"type": "dropdown", "name": "Select Island", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Auto Teleport", "desc": "", "value": false}]}, {"title": "Portal", "controls": [{"type": "dropdown", "name": "Select Portal", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "button", "name": "Teleport Portal", "desc": "", "actionText": "Run"}]}, {"title": "NPC", "controls": [{"type": "dropdown", "name": "Select NPC", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "toggle", "name": "Tween to NPC", "desc": "", "value": false}]}]}, {"id": "Shop", "title": "Shopping", "group": "Utility", "sections": [{"title": "Shop", "controls": [{"type": "button", "name": "Buy Buso", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Geppo", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Soru", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Ken", "desc": "", "actionText": "Run"}]}, {"title": "Fighting Style", "controls": [{"type": "button", "name": "Buy Black Leg", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Electro", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Fishman Karate", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy DragonClaw", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Superhuman", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Death Step", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Sharkman Karate", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy ElectricClaw", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy DragonTalon", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Godhuman", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy SanguineArt", "desc": "", "actionText": "Run"}]}, {"title": "Accessories", "controls": [{"type": "button", "name": "Buy Tomoe Ring", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Black Cape", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Swordsman Hat", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Bizarre Rifle", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Ghoul Mask", "desc": "", "actionText": "Run"}]}, {"title": "Weapon", "controls": [{"type": "button", "name": "Buy Cutlass", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Katana", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Iron Mace", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Duel Katana", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Triple Katana", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Pipe", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Dual-Headed Blade", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Bisento", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Soul Cane", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Slingshot", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Musket", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Dual Flintlock", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Flintlock", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Refined Flintlock", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Cannon", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Kabucha", "desc": "", "actionText": "Run"}]}, {"title": "Fragment", "controls": [{"type": "button", "name": "Buy Refund Stats", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Reroll Race", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Ghoul Race", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Cyborg Race (2.5k)", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Buy Draco Race", "desc": "", "actionText": "Run"}]}]}, {"id": "Settings", "title": "Setting", "group": "Utility", "sections": [{"title": "Setting", "controls": [{"type": "toggle", "name": "Fast Attack", "desc": "", "value": true}, {"type": "toggle", "name": "Bring Mobs", "desc": "", "value": true}, {"type": "toggle", "name": "Auto Hop Server with time", "desc": "", "value": false}, {"type": "slider", "name": "Hop Delay (Minutes)", "desc": "", "min": 5, "max": 120, "value": 30}, {"type": "toggle", "name": "Auto Set Spawn Point", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Turn on Buso", "desc": "", "value": true}, {"type": "toggle", "name": "Auto Haki Observation", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Turn on Race V3", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Turn on Race V4", "desc": "", "value": false}, {"type": "toggle", "name": "Auto Turn on Spin  xyz", "desc": "", "value": false}, {"type": "toggle", "name": "Safe Mode", "desc": "", "value": false}, {"type": "toggle", "name": "Remove Hit VFX", "desc": "Removes slash and sword visual effects for better visibility", "value": false}, {"type": "toggle", "name": "Remove Death & Respawned VFX", "desc": "", "value": false}, {"type": "toggle", "name": "Disable Notify", "desc": "", "value": false}, {"type": "toggle", "name": "Anti AFK", "desc": "", "value": true}, {"type": "toggle", "name": "Auto Anti - Admin Join Server", "desc": "", "value": true}, {"type": "toggle", "name": "No Clip", "desc": "", "value": false}]}]}, {"id": "Misc", "title": "Miscellaneous", "group": "Utility", "sections": [{"title": "Server", "controls": [{"type": "button", "name": "Redeem All Codes", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Rejoin Server", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Hop Server", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Hop to Lowest Players", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Hop to Lowest Pings Server", "desc": "", "actionText": "Run"}, {"type": "textbox", "name": "Input Job Id", "desc": "", "placeholder": "Enter value...", "value": ""}, {"type": "button", "name": "Teleport Job ID", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Copy Job ID", "desc": "", "actionText": "Run"}]}, {"title": "GUI", "controls": [{"type": "button", "name": "Open Awakenings Expert", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Open Title Selection", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Disable Chat GUI", "desc": "", "value": false}, {"type": "toggle", "name": "Disable Leader Board GUI", "desc": "", "value": false}]}, {"title": "Boost FPS", "controls": [{"type": "toggle", "name": "Turn on RTX Mode", "desc": "", "value": false}, {"type": "button", "name": "Turn on Fast Mode", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Turn on Low CPU", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Remove Sky Fog", "desc": "", "actionText": "Run"}]}, {"title": "Other", "controls": [{"type": "button", "name": "Rain Fruits (Client)", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Turn on Full Bright", "desc": "", "value": false}, {"type": "button", "name": "Turn on increase Boats", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Set Pirate Team", "desc": "", "actionText": "Run"}, {"type": "button", "name": "Set Marine Team", "desc": "", "actionText": "Run"}, {"type": "toggle", "name": "Unlock All Portals", "desc": "", "value": false}, {"type": "dropdown", "name": "Select Haki States", "desc": "", "options": ["Default"], "value": "Default"}, {"type": "button", "name": "ChangeBusoStage", "desc": "", "actionText": "Run"}, {"type": "dropdown", "name": "Select Time", "desc": "", "options": ["Day", "Night"], "value": "Day"}, {"type": "toggle", "name": "Turn on Time", "desc": "", "value": false}, {"type": "toggle", "name": "Turn on Walk on Water", "desc": "", "value": true}, {"type": "toggle", "name": "Turn on Ice Walk", "desc": "", "value": false}]}]}];
+
+let activeTabId = TABS[0].id;
+let searchQuery = "";
+
+const sidebarEl = document.getElementById("sidebar");
+const contentScrollEl = document.getElementById("contentScroll");
+const tabTitleEl = document.getElementById("tabTitle");
+const tabMetaEl = document.getElementById("tabMeta");
+const footerActiveEl = document.getElementById("footerActive");
+const searchInputEl = document.getElementById("searchInput");
+const hubWindow = document.getElementById("hubWindow");
+const miniPill = document.getElementById("miniPill");
+const toastStack = document.getElementById("toastStack");
+
+function notify(title, msg) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<div class="toast-title"></div><div class="toast-msg"></div>`;
+  el.querySelector(".toast-title").textContent = title;
+  el.querySelector(".toast-msg").textContent = msg;
+  toastStack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transform = "translateY(6px)";
+    el.style.transition = "opacity 160ms ease, transform 160ms ease";
+    setTimeout(() => el.remove(), 170);
+  }, 2200);
+}
+
+function countActiveInTab(tab) {
+  let n = 0;
+  for (const sec of tab.sections) {
+    for (const c of sec.controls) {
+      if (c.type === "toggle" && c.value) n++;
+    }
+  }
+  return n;
+}
+
+function countTotalActive() {
+  return TABS.reduce((acc, t) => acc + countActiveInTab(t), 0);
+}
+
+function renderSidebar() {
+  const groups = {};
+  for (const t of TABS) {
+    if (!groups[t.group]) groups[t.group] = [];
+    groups[t.group].push(t);
+  }
+  sidebarEl.innerHTML = "";
+  for (const [groupName, items] of Object.entries(groups)) {
+    const groupWrap = document.createElement("div");
+    const label = document.createElement("div");
+    label.className = "nav-group-label";
+    label.textContent = groupName;
+    groupWrap.appendChild(label);
+
+    const list = document.createElement("div");
+    list.className = "nav-list";
+    for (const tab of items) {
+      const activeCount = countActiveInTab(tab);
+      const btn = document.createElement("button");
+      btn.className = "nav-item" + (tab.id === activeTabId && !searchQuery ? " active" : "");
+      btn.innerHTML = `
+        <span class="nav-item-left">
+          <span class="nav-indicator"></span>
+          <span class="nav-item-text"></span>
+        </span>
+        <span class="nav-badge ${activeCount > 0 ? "show" : ""}">${activeCount}</span>
+      `;
+      btn.querySelector(".nav-item-text").textContent = tab.title;
+      btn.onclick = () => {
+        searchQuery = "";
+        searchInputEl.value = "";
+        activeTabId = tab.id;
+        renderAll();
+      };
+      list.appendChild(btn);
+    }
+    groupWrap.appendChild(list);
+    sidebarEl.appendChild(groupWrap);
+  }
+}
+
+function buildControlRow(ctrl, tabLabel) {
+  const row = document.createElement("div");
+  row.className = "ctrl-row";
+
+  const info = document.createElement("div");
+  info.className = "ctrl-info";
+  const nameEl = document.createElement("div");
+  nameEl.className = "ctrl-name";
+  nameEl.textContent = ctrl.name;
+  if (tabLabel) {
+    const tag = document.createElement("span");
+    tag.className = "ctrl-tab-tag";
+    tag.textContent = tabLabel;
+    nameEl.appendChild(tag);
+  }
+  info.appendChild(nameEl);
+  if (ctrl.desc) {
+    const descEl = document.createElement("div");
+    descEl.className = "ctrl-desc";
+    descEl.textContent = ctrl.desc;
+    info.appendChild(descEl);
+  }
+  row.appendChild(info);
+
+  if (ctrl.type === "toggle") {
+    const t = document.createElement("button");
+    t.className = "toggle" + (ctrl.value ? " on" : "");
+    t.setAttribute("aria-pressed", String(ctrl.value));
+    t.onclick = () => {
+      ctrl.value = !ctrl.value;
+      renderAll();
+      notify("Skibidi Hub", `${ctrl.name}: ${ctrl.value ? "Enabled" : "Disabled"}`);
+    };
+    row.appendChild(t);
+  } else if (ctrl.type === "dropdown") {
+    const sel = document.createElement("select");
+    sel.className = "select-ctrl";
+    for (const opt of ctrl.options) {
+      const o = document.createElement("option");
+      o.value = opt;
+      o.textContent = opt;
+      if (opt === ctrl.value) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.onchange = () => {
+      ctrl.value = sel.value;
+      if (ctrl.name === "UI Scale") {
+        const map = { Small: 0.88, Normal: 1, Big: 1.12 };
+        document.documentElement.style.setProperty("--ui-scale", map[ctrl.value] || 1);
+      }
+      notify("Skibidi Hub", `${ctrl.name} -> ${ctrl.value}`);
+    };
+    row.appendChild(sel);
+  } else if (ctrl.type === "slider") {
+    const wrap = document.createElement("div");
+    wrap.className = "slider-wrap";
+    const range = document.createElement("input");
+    range.type = "range";
+    range.min = ctrl.min;
+    range.max = ctrl.max;
+    range.value = ctrl.value;
+    const badge = document.createElement("span");
+    badge.className = "slider-val";
+    badge.textContent = String(ctrl.value);
+    range.oninput = () => {
+      ctrl.value = Number(range.value);
+      badge.textContent = String(ctrl.value);
+    };
+    wrap.appendChild(range);
+    wrap.appendChild(badge);
+    row.appendChild(wrap);
+  } else if (ctrl.type === "button") {
+    const btn = document.createElement("button");
+    btn.className = "action-btn";
+    btn.textContent = ctrl.actionText || "Run";
+    btn.onclick = () => notify("Skibidi Hub", `${ctrl.name} triggered`);
+    row.appendChild(btn);
+  } else if (ctrl.type === "textbox") {
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "text-ctrl";
+    inp.placeholder = ctrl.placeholder || "Enter value...";
+    inp.value = ctrl.value || "";
+    inp.oninput = () => { ctrl.value = inp.value; };
+    row.appendChild(inp);
+  } else if (ctrl.type === "paragraph") {
+    const badge = document.createElement("span");
+    badge.className = "slider-val";
+    badge.textContent = "Live";
+    row.appendChild(badge);
+  }
+
+  return row;
+}
+
+function renderContent() {
+  contentScrollEl.innerHTML = "";
+  footerActiveEl.textContent = `Active toggles: ${countTotalActive()}`;
+
+  if (searchQuery.trim()) {
+    const q = searchQuery.trim().toLowerCase();
+    tabTitleEl.textContent = `Search: "${searchQuery.trim()}"`;
+    const matches = [];
+    for (const tab of TABS) {
+      for (const sec of tab.sections) {
+        for (const c of sec.controls) {
+          if (c.name.toLowerCase().includes(q) || (c.desc && c.desc.toLowerCase().includes(q))) {
+            matches.push({ tab: tab.title, ctrl: c });
+          }
+        }
+      }
+    }
+    tabMetaEl.textContent = `${matches.length} match${matches.length === 1 ? "" : "es"}`;
+    if (matches.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "No matching options found across all 15 tabs.";
+      contentScrollEl.appendChild(empty);
+      return;
+    }
+    const sec = document.createElement("div");
+    sec.className = "section";
+    for (const m of matches.slice(0, 120)) {
+      sec.appendChild(buildControlRow(m.ctrl, m.tab));
+    }
+    contentScrollEl.appendChild(sec);
+    return;
+  }
+
+  const tab = TABS.find(t => t.id === activeTabId) || TABS[0];
+  tabTitleEl.textContent = tab.title;
+  const totalInTab = tab.sections.reduce((a, s) => a + s.controls.length, 0);
+  const activeInTab = countActiveInTab(tab);
+  tabMetaEl.textContent = `${totalInTab} controls · ${activeInTab} active`;
+
+  for (const secData of tab.sections) {
+    if (!secData.controls.length) continue;
+    const sec = document.createElement("div");
+    sec.className = "section";
+
+    const head = document.createElement("div");
+    head.className = "section-head";
+    head.innerHTML = `<div class="section-title"></div><div class="section-count">${secData.controls.length}</div>`;
+    head.querySelector(".section-title").textContent = secData.title;
+    sec.appendChild(head);
+
+    // Render consecutive paragraphs as a clean 2-column telemetry grid
+    let i = 0;
+    while (i < secData.controls.length) {
+      if (secData.controls[i].type === "paragraph") {
+        const grid = document.createElement("div");
+        grid.className = "status-grid";
+        while (i < secData.controls.length && secData.controls[i].type === "paragraph") {
+          const p = secData.controls[i];
+          const tile = document.createElement("div");
+          tile.className = "status-tile";
+          tile.innerHTML = `<div class="status-label"></div><div class="status-val"></div>`;
+          tile.querySelector(".status-label").textContent = p.name;
+          tile.querySelector(".status-val").textContent = p.desc || "Live";
+          grid.appendChild(tile);
+          i++;
+        }
+        sec.appendChild(grid);
+      } else {
+        sec.appendChild(buildControlRow(secData.controls[i]));
+        i++;
+      }
+    }
+    contentScrollEl.appendChild(sec);
+  }
+}
+
+function renderAll() {
+  renderSidebar();
+  renderContent();
+}
+
+searchInputEl.addEventListener("input", (e) => {
+  searchQuery = e.target.value;
+  renderAll();
+});
+
+function toggleMinimize() {
+  const isMin = hubWindow.classList.toggle("minimized");
+  miniPill.classList.toggle("visible", isMin);
+}
+document.getElementById("btnMinimize").addEventListener("click", toggleMinimize);
+miniPill.addEventListener("click", toggleMinimize);
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "ControlLeft") {
+    toggleMinimize();
+  } else if (e.key === "/" && document.activeElement !== searchInputEl && !hubWindow.classList.contains("minimized")) {
+    e.preventDefault();
+    searchInputEl.focus();
+  } else if (e.key === "Escape" && document.activeElement === searchInputEl) {
+    searchInputEl.blur();
+    searchQuery = "";
+    searchInputEl.value = "";
+    renderAll();
+  }
+});
+
+let dragging = false, offsetX = 0, offsetY = 0;
+const titlebar = document.getElementById("titlebar");
+titlebar.addEventListener("mousedown", (e) => {
+  if (e.target.closest("input, button")) return;
+  dragging = true;
+  const rect = hubWindow.getBoundingClientRect();
+  offsetX = e.clientX - rect.left;
+  offsetY = e.clientY - rect.top;
+  hubWindow.style.transition = "none";
+});
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  const x = Math.max(8, Math.min(window.innerWidth - 120, e.clientX - offsetX));
+  const y = Math.max(8, Math.min(window.innerHeight - 60, e.clientY - offsetY));
+  hubWindow.style.left = x + "px";
+  hubWindow.style.top = y + "px";
+});
+window.addEventListener("mouseup", () => {
+  if (!dragging) return;
+  dragging = false;
+  hubWindow.style.transition = "";
+});
+
+document.querySelectorAll(".accent-dot").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".accent-dot").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.documentElement.style.setProperty("--accent", btn.dataset.accent);
+    document.documentElement.style.setProperty("--accent-soft", btn.dataset.soft);
+    document.documentElement.style.setProperty("--accent-border", btn.dataset.border);
+  });
+});
+
+renderAll();
+notify("Skibidi Hub", "Loaded 15 tabs and 399 controls");
+</script>
+</body>
+</html>
