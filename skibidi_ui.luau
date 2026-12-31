@@ -433,6 +433,10 @@ function Library:MakeWindow(config)
 		})
 	end
 
+	function Window:ToggleUI()
+		setMinimized(not minimized)
+	end
+
 	minBtn.MouseButton1Click:Connect(function()
 		setMinimized(true)
 	end)
@@ -1230,6 +1234,211 @@ function Library:MakeWindow(config)
 	end
 
 	return Window
+end
+
+-- ============================================================================
+-- TeddyHub-compatible Adapter (CreateMain / CreatePage / CreateSection / ...)
+-- Allows SkibidiUI to drop directly into scripts using the TeddyHub UI API.
+-- ============================================================================
+Library.Options = {}
+local _activeWindow = nil
+
+function Library.ToggleUI()
+	if _activeWindow and _activeWindow.ToggleUI then
+		_activeWindow:ToggleUI()
+	end
+end
+
+function Library.CreateNoti(opt)
+	opt = opt or {}
+	if _activeWindow and _activeWindow.Notify then
+		_activeWindow:Notify({
+			Title = opt.Title or "Skibidi Hub",
+			Content = opt.Desc or opt.Content or opt.Text or "",
+			Duration = opt.ShowTime or opt.Duration or 4,
+		})
+	end
+end
+
+function Library.CreateMain(cfg)
+	cfg = cfg or {}
+	local title = tostring(cfg.Title or "Skibidi Hub")
+	local desc = tostring(cfg.Desc or "")
+	local fullTitle = desc ~= "" and (title .. " " .. desc) or title
+
+	local win = Library:MakeWindow({
+		Title = fullTitle,
+		SubTitle = "",
+		SaveFolder = cfg.SaveFolder or "skibidi_hub.json",
+	})
+	_activeWindow = win
+	win:NewMinimizer({ KeyCode = Enum.KeyCode.LeftControl })
+
+	local MainAdapter = {}
+
+	function MainAdapter.CreatePage(pageCfg)
+		pageCfg = pageCfg or {}
+		local tabTitle = tostring(pageCfg.Page_Name or pageCfg.Page_Title or pageCfg.Title or "Tab")
+		local tab = win:MakeTab({ Title = tabTitle })
+
+		local PageAdapter = {}
+
+		function PageAdapter.CreateSection(secTitle)
+			tab:AddSection(tostring(secTitle or "Section"))
+
+			local SectionAdapter = {}
+
+			function SectionAdapter.CreateToggle(tCfg, cb)
+				tCfg = tCfg or {}
+				local ctrl = tab:AddToggle({
+					Name = tCfg.Title or tCfg.Name or "Toggle",
+					Description = tCfg.Desc or tCfg.Description or "",
+					Default = tCfg.Default == true,
+					Callback = cb,
+				})
+				local key = tostring(tCfg.Title or tCfg.Name or "")
+				local wrapper = { Value = tCfg.Default == true }
+				local function setVal(v)
+					wrapper.Value = (v == true)
+					ctrl:Set(wrapper.Value)
+				end
+				wrapper.Set = function(a, b) setVal(b ~= nil and b or a) end
+				wrapper.SetValue = wrapper.Set
+				if key ~= "" then Library.Options[key] = wrapper end
+				return wrapper
+			end
+
+			function SectionAdapter.CreateDropdown(dCfg, cb)
+				dCfg = dCfg or {}
+				local opts = dCfg.List or dCfg.Options or {}
+				local ctrl = tab:AddDropdown({
+					Name = dCfg.Title or dCfg.Name or "Dropdown",
+					Description = dCfg.Desc or dCfg.Description or "",
+					Options = opts,
+					Default = dCfg.Default,
+					MultiSelect = (dCfg.Selected == true or dCfg.Multi == true or dCfg.MultiSelect == true),
+					Callback = cb,
+				})
+				local curList = {}
+				for i, v in ipairs(opts) do curList[i] = v end
+				local wrapper = { Value = dCfg.Default }
+				wrapper.Set = function(a, b)
+					local v = b ~= nil and b or a
+					wrapper.Value = v
+					ctrl:Set(v)
+				end
+				wrapper.SetValue = wrapper.Set
+				wrapper.Refresh = function(a, b)
+					local nl = type(b) == "table" and b or (type(a) == "table" and a or {})
+					curList = {}
+					for i, v in ipairs(nl) do curList[i] = v end
+					ctrl:Refresh(curList)
+				end
+				wrapper.Clear = function()
+					curList = {}
+					ctrl:Refresh(curList)
+				end
+				wrapper.Add = function(a, b)
+					local item = b ~= nil and b or a
+					table.insert(curList, item)
+					ctrl:Refresh(curList)
+				end
+				local key = tostring(dCfg.Title or dCfg.Name or "")
+				if key ~= "" then Library.Options[key] = wrapper end
+				return wrapper
+			end
+
+			function SectionAdapter.CreateSlider(sCfg, cb)
+				sCfg = sCfg or {}
+				local ctrl = tab:AddSlider({
+					Name = sCfg.Title or sCfg.Name or "Slider",
+					Description = sCfg.Desc or sCfg.Description or "",
+					Min = sCfg.Min or 0,
+					Max = sCfg.Max or 100,
+					Default = sCfg.Default or sCfg.Min or 0,
+					Increment = sCfg.Precise and 0.1 or (sCfg.Increment or 1),
+					Callback = cb,
+				})
+				local wrapper = { Value = sCfg.Default or sCfg.Min or 0 }
+				wrapper.Set = function(a, b)
+					local v = b ~= nil and b or a
+					wrapper.Value = tonumber(v) or wrapper.Value
+					ctrl:Set(wrapper.Value)
+				end
+				wrapper.SetValue = wrapper.Set
+				local key = tostring(sCfg.Title or sCfg.Name or "")
+				if key ~= "" then Library.Options[key] = wrapper end
+				return wrapper
+			end
+
+			function SectionAdapter.CreateButton(bCfg, cb)
+				bCfg = bCfg or {}
+				return tab:AddButton({
+					Name = bCfg.Title or bCfg.Name or "Button",
+					Description = bCfg.Desc or bCfg.Description or "",
+					Callback = cb,
+				})
+			end
+
+			function SectionAdapter.CreateBox(xCfg, cb)
+				xCfg = xCfg or {}
+				return tab:AddTextBox({
+					Name = xCfg.Title or xCfg.Name or "Input",
+					Description = xCfg.Desc or xCfg.Description or "",
+					Placeholder = xCfg.Placeholder or xCfg.PlaceholderText or "Type here...",
+					Default = xCfg.Default or "",
+					ClearOnFocus = false,
+					Callback = cb,
+				})
+			end
+
+			function SectionAdapter.CreateLabel(lCfg)
+				local titleStr, descStr
+				if type(lCfg) == "table" then
+					titleStr = tostring(lCfg.Title or lCfg.Name or "")
+					descStr = tostring(lCfg.Desc or lCfg.Text or "")
+				else
+					titleStr = tostring(lCfg or "")
+					descStr = ""
+				end
+				local para = tab:AddParagraph(titleStr, descStr)
+				local wrapper = {}
+				wrapper.SetText = function(a, b)
+					local txt = b ~= nil and b or a
+					para:SetTitle(tostring(txt or ""))
+				end
+				wrapper.SetTitle = wrapper.SetText
+				wrapper.SetDesc = function(a, b)
+					local txt = b ~= nil and b or a
+					para:SetDesc(tostring(txt or ""))
+				end
+				wrapper.Set = wrapper.SetText
+				return wrapper
+			end
+
+			function SectionAdapter.CreateBind(kCfg, cb)
+				kCfg = kCfg or {}
+				local keyCode = kCfg.Key or Enum.KeyCode.LeftControl
+				local lbl = tab:AddParagraph(
+					tostring(kCfg.Title or "Keybind"),
+					"Key: " .. tostring(keyCode.Name or keyCode)
+				)
+				UserInputService.InputBegan:Connect(function(input, gp)
+					if gp then return end
+					if input.KeyCode == keyCode and cb then
+						task.spawn(cb, keyCode, input.KeyCode)
+					end
+				end)
+				return lbl
+			end
+
+			return SectionAdapter
+		end
+
+		return PageAdapter
+	end
+
+	return MainAdapter
 end
 
 return Library
