@@ -151,10 +151,10 @@ function Library:MakeWindow(config)
 		Name = "SkibidiHubUI",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		IgnoreGuiInset = true,
+		IgnoreGuiInset = false,
 	}, parent)
 
-	-- Main Window (safe center slightly below Roblox topbar, UIScale directly on MainWindow)
+	-- Main Window (centered inside safe area below Roblox topbar on both PC and Mobile)
 	local mainFrame = create("Frame", {
 		Name = "MainWindow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -180,9 +180,9 @@ function Library:MakeWindow(config)
 		if vp.X <= 0 or vp.Y <= 0 then
 			return 1
 		end
-		local sx = (vp.X - 48) / 680
-		local sy = (vp.Y - 96) / 440
-		return math.clamp(math.min(1, sx, sy), 0.5, 1)
+		local sx = (vp.X - 64) / 680
+		local sy = (vp.Y - 140) / 440
+		return math.clamp(math.min(1, sx, sy), 0.45, 1)
 	end
 
 	local function applyScale(instant)
