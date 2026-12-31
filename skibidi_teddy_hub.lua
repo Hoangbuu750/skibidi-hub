@@ -8727,9 +8727,57 @@ do
 
 		print("[Skibidi Hub] Loading 01_shop.lua (12%)")
 
-		Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" })
-			.CreateSection("Info")
-			.CreateLabel({ Title = "Skibidi Hub : Blox Fruits", Desc = "UI powered by SkibidiUI" })
+		do
+			local InfoPage = Main.CreatePage({ Page_Name = "Info", Page_Title = "Info" })
+			local InfoSec = InfoPage.CreateSection("Account & Status")
+			local lp = game:GetService("Players").LocalPlayer
+			local accText = lp and (lp.DisplayName .. " (@" .. lp.Name .. ")") or "Unknown"
+			local seaMap = {
+				[2753915549] = "Sea 1",
+				[85211729168715] = "Sea 1",
+				[4442272183] = "Sea 2",
+				[79091703265657] = "Sea 2",
+				[7449423635] = "Sea 3",
+				[100117331123089] = "Sea 3",
+			}
+			local curSea = seaMap[game.PlaceId] or ("PlaceId: " .. tostring(game.PlaceId))
+
+			local function fmtNum(n)
+				local s = tostring(math.floor(tonumber(n) or 0))
+				return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+			end
+
+			InfoSec.CreateLabel({ Title = "Account", Desc = accText })
+			InfoSec.CreateLabel({ Title = "Current Sea", Desc = curSea })
+			local beliLbl = InfoSec.CreateLabel({ Title = "Beli", Desc = "Loading..." })
+
+			task.spawn(function()
+				while true do
+					pcall(function()
+						local data = lp and lp:FindFirstChild("Data")
+						local beli = data and data:FindFirstChild("Beli")
+						if beli then
+							beliLbl.SetDesc("$" .. fmtNum(beli.Value))
+						end
+					end)
+					task.wait(2)
+				end
+			end)
+
+			local ContactSec = InfoPage.CreateSection("Contact")
+			ContactSec.CreateLabel({ Title = "Discord", Desc = "bqx3" })
+			ContactSec.CreateButton({ Title = "Copy Discord (bqx3)" }, function()
+				local set = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+				if set then
+					pcall(set, "bqx3")
+				end
+				teddyRecovered.uiLibrary.CreateNoti({
+					Title = "Skibidi Hub",
+					Desc = "Copied Discord username: bqx3",
+					ShowTime = 4,
+				})
+			end)
+		end
 		PageShop = Main.CreatePage({ Page_Name = "Shop", Page_Title = "Shop" })
 
 		do
