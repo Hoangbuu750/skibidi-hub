@@ -20,8 +20,8 @@ local Theme = {
 	TextPrimary = Color3.fromRGB(236, 238, 242),
 	TextSecondary = Color3.fromRGB(140, 146, 160),
 	TextMuted = Color3.fromRGB(92, 98, 112),
-	Accent = Color3.fromRGB(16, 185, 129),
-	AccentDark = Color3.fromRGB(14, 46, 36),
+	Accent = Color3.fromRGB(56, 189, 248),
+	AccentDark = Color3.fromRGB(14, 38, 52),
 	ToggleOff = Color3.fromRGB(35, 39, 48),
 	ThumbOff = Color3.fromRGB(156, 163, 175),
 }
