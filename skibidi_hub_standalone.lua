@@ -149,6 +149,37 @@ function Library:MakeWindow(config)
 	}, screenGui)
 
 	local uiScale = create("UIScale", { Scale = 1 }, scaleHolder)
+	local userScale = 1
+
+	local function getAutoScale()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return 1
+		end
+		local vp = cam.ViewportSize
+		if vp.X <= 0 or vp.Y <= 0 then
+			return 1
+		end
+		local sx = (vp.X - 32) / 680
+		local sy = (vp.Y - 32) / 440
+		return math.clamp(math.min(1, sx, sy), 0.55, 1)
+	end
+
+	local function applyScale(instant)
+		local target = math.clamp(getAutoScale() * userScale, 0.5, 1.4)
+		if instant then
+			uiScale.Scale = target
+		else
+			tween(uiScale, TWEEN_SMOOTH, { Scale = target })
+		end
+	end
+
+	applyScale(true)
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			applyScale(true)
+		end)
+	end
 
 	-- Main Window
 	local mainFrame = create("Frame", {
@@ -316,23 +347,22 @@ function Library:MakeWindow(config)
 		TextXAlignment = Enum.TextXAlignment.Right,
 	}, footer)
 
-	-- Floating Minimized Pill
-	local miniPill = create("TextButton", {
-		Name = "MiniPill",
-		Size = UDim2.fromOffset(118, 32),
-		Position = UDim2.new(0, 20, 1, -54),
-		BackgroundColor3 = Theme.Window,
-		Text = "Skibidi Hub",
-		TextColor3 = Theme.TextPrimary,
-		Font = Enum.Font.GothamSemibold,
+	-- Floating SKI Toggle Logo (pure black background, always visible, drag or tap to toggle)
+	local skiLogo = create("TextButton", {
+		Name = "SkiToggleLogo",
+		Size = UDim2.fromOffset(40, 40),
+		Position = UDim2.new(0, 14, 0.5, -20),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		Text = "SKI",
+		TextColor3 = Color3.fromRGB(240, 242, 245),
+		Font = Enum.Font.GothamBold,
 		TextSize = 12,
 		AutoButtonColor = false,
-		Visible = false,
+		ZIndex = 20,
 		BorderSizePixel = 0,
 	}, screenGui)
-	addCorner(miniPill, 8)
-	addStroke(miniPill, Theme.Accent, 1, 0.4)
-	makeDraggable(miniPill, miniPill)
+	addCorner(skiLogo, 8)
+	local skiStroke = addStroke(skiLogo, Theme.Accent, 1, 0.25)
 
 	-- Toast Notification Stack
 	local toastStack = create("Frame", {
@@ -364,19 +394,61 @@ function Library:MakeWindow(config)
 	local function setMinimized(state)
 		minimized = state
 		mainFrame.Visible = not minimized
-		miniPill.Visible = minimized
+		tween(skiStroke, TWEEN_FAST, {
+			Color = minimized and Theme.BorderStrong or Theme.Accent,
+			Transparency = minimized and 0 or 0.25,
+		})
 	end
 
 	minBtn.MouseButton1Click:Connect(function()
 		setMinimized(true)
 	end)
-	miniPill.MouseButton1Click:Connect(function()
-		setMinimized(false)
-	end)
+
+	-- Smart drag-vs-tap handler for SKI logo (tap < 6px toggles UI, drag moves logo)
+	do
+		local dragging = false
+		local moved = false
+		local dragStart, startPos
+
+		skiLogo.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				moved = false
+				dragStart = input.Position
+				startPos = skiLogo.Position
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then
+						if dragging and not moved then
+							setMinimized(not minimized)
+						end
+						dragging = false
+					end
+				end)
+			end
+		end)
+
+		UserInputService.InputChanged:Connect(function(input)
+			if not dragging then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				local delta = input.Position - dragStart
+				if delta.Magnitude >= 6 then
+					moved = true
+					skiLogo.Position = UDim2.new(
+						startPos.X.Scale,
+						startPos.X.Offset + delta.X,
+						startPos.Y.Scale,
+						startPos.Y.Offset + delta.Y
+					)
+				end
+			end
+		end)
+	end
 
 	function Window:SetUIScale(scale)
-		local s = tonumber(scale) or 1
-		tween(uiScale, TWEEN_SMOOTH, { Scale = math.clamp(s, 0.65, 1.5) })
+		userScale = math.clamp(tonumber(scale) or 1, 0.65, 1.5)
+		applyScale(false)
 	end
 
 	function Window:NewMinimizer(opt)
