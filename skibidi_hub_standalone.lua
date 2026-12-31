@@ -87,38 +87,37 @@ local function getGuiParent()
 	return lp and lp:WaitForChild("PlayerGui") or CoreGui
 end
 
-local function makeDraggable(handle, target, scaleObj)
+local function makeDraggable(handle, target)
 	handle.Active = true
+	target.Active = true
 	local dragging = false
-	local dragInput = nil
-	local dragStart, startPos
+	local activeInput = nil
+	local dragStart = nil
+	local startPos = nil
 
 	handle.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			activeInput = input
 			dragStart = input.Position
 			startPos = target.Position
 			input.Changed:Connect(function()
 				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
+					if activeInput == input then
+						dragging = false
+						activeInput = nil
+					end
 				end
 			end)
 		end
 	end)
 
-	handle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-
 	UserInputService.InputChanged:Connect(function(input)
-		if not dragging then
+		if not dragging or not dragStart or not startPos then
 			return
 		end
-		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local s = (scaleObj and scaleObj.Scale and scaleObj.Scale > 0) and scaleObj.Scale or 1
-			local delta = (input.Position - dragStart) / s
+		if input.UserInputType == Enum.UserInputType.MouseMovement or (input.UserInputType == Enum.UserInputType.Touch and input == activeInput) then
+			local delta = input.Position - dragStart
 			target.Position = UDim2.new(
 				startPos.X.Scale,
 				startPos.X.Offset + delta.X,
@@ -129,8 +128,9 @@ local function makeDraggable(handle, target, scaleObj)
 	end)
 
 	UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if input == activeInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			dragging = false
+			activeInput = nil
 		end
 	end)
 end
@@ -156,14 +156,21 @@ function Library:MakeWindow(config)
 		IgnoreGuiInset = true,
 	}, parent)
 
-	-- Root scale wrapper
-	local scaleHolder = create("Frame", {
-		Name = "ScaleHolder",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
+	-- Main Window (UIScale directly on MainWindow so Position is always 1:1 unscaled screen pixels)
+	local mainFrame = create("Frame", {
+		Name = "MainWindow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(680, 440),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = Theme.Window,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Active = true,
 	}, screenGui)
+	addCorner(mainFrame, 10)
+	addStroke(mainFrame, Theme.BorderStrong, 1, 0)
 
-	local uiScale = create("UIScale", { Scale = 1 }, scaleHolder)
+	local uiScale = create("UIScale", { Scale = 1 }, mainFrame)
 	local userScale = 1
 
 	local function getAutoScale()
@@ -195,18 +202,6 @@ function Library:MakeWindow(config)
 			applyScale(true)
 		end)
 	end
-
-	-- Main Window
-	local mainFrame = create("Frame", {
-		Name = "MainWindow",
-		Size = UDim2.fromOffset(680, 440),
-		Position = UDim2.new(0.5, -340, 0.5, -220),
-		BackgroundColor3 = Theme.Window,
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-	}, scaleHolder)
-	addCorner(mainFrame, 10)
-	addStroke(mainFrame, Theme.BorderStrong, 1, 0)
 
 	-- Titlebar
 	local titlebar = create("Frame", {
@@ -295,8 +290,8 @@ function Library:MakeWindow(config)
 	addCorner(minBtn, 6)
 	addStroke(minBtn, Theme.Border, 1, 0)
 
-	makeDraggable(dragZone, mainFrame, uiScale)
-	makeDraggable(titlebar, mainFrame, uiScale)
+	-- Single clean drag handler on DragZone (no duplicate listener fighting)
+	makeDraggable(dragZone, mainFrame)
 
 	-- Body Split
 	local body = create("Frame", {
