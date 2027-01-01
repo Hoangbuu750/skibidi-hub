@@ -1132,7 +1132,7 @@ function Library:MakeWindow(config)
 			end)
 
 			if state and cb then
-				task.spawn(cb, true)
+				task.defer(cb, true)
 			end
 
 			local api = {}
@@ -1283,16 +1283,16 @@ function Library:MakeWindow(config)
 					updateFromX(input.Position.X)
 				end
 			end)
-			UserInputService.InputEnded:Connect(function(input)
+			table.insert(cleanupConns, UserInputService.InputEnded:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					sliding = false
 				end
-			end)
-			UserInputService.InputChanged:Connect(function(input)
+			end))
+			table.insert(cleanupConns, UserInputService.InputChanged:Connect(function(input)
 				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					updateFromX(input.Position.X)
 				end
-			end)
+			end))
 
 			local api = {}
 			function api:Set(v)
@@ -1452,14 +1452,20 @@ function Library:MakeWindow(config)
 					addCorner(ob, 5)
 					ob.MouseButton1Click:Connect(function()
 						if multi then
-							selectedMulti[optStr] = not selectedMulti[optStr]
-							if not selectedMulti[optStr] then
+							local nextState = not (selectedMulti[optStr] == true)
+							if nextState then
+								selectedMulti[optStr] = true
+							else
 								selectedMulti[optStr] = nil
 							end
 							valBtn.Text = getSummary()
 							rebuildOptions()
 							if cb then
-								task.spawn(cb, selectedMulti)
+								if cfg.MultiPairCallback then
+									task.spawn(cb, optStr, nextState)
+								else
+									task.spawn(cb, selectedMulti)
+								end
 							end
 						else
 							selectedSingle = optStr
@@ -1502,6 +1508,11 @@ function Library:MakeWindow(config)
 				options = parseOptions(newOpts, true)
 				valBtn.Text = getSummary()
 				rebuildOptions()
+				if open then
+					local listH = math.min(#options * 27, 135)
+					listFrame.Size = UDim2.new(1, -16, 0, listH)
+					tween(container, TWEEN_FAST, { Size = UDim2.new(1, 0, 0, 46 + listH) })
+				end
 			end
 			api.SetOptions = api.Refresh
 			api.GetNewList = api.Refresh
@@ -1606,12 +1617,14 @@ function Library.CreateMain(cfg)
 							return withIdentity(function()
 								dCfg = dCfg or {}
 								local opts = dCfg.List or dCfg.Options or {}
+								local isMulti = (dCfg.Selected == true or dCfg.Multi == true or dCfg.MultiSelect == true)
 								local ctrl = tab:AddDropdown({
 									Name = dCfg.Title or dCfg.Name or "Dropdown",
 									Description = dCfg.Desc or dCfg.Description or "",
 									Options = opts,
 									Default = dCfg.Default,
-									MultiSelect = (dCfg.Selected == true or dCfg.Multi == true or dCfg.MultiSelect == true),
+									MultiSelect = isMulti,
+									MultiPairCallback = isMulti,
 									Callback = cb,
 								})
 								local curList = {}
