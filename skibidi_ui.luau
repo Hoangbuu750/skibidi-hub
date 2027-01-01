@@ -139,10 +139,32 @@ function Library:MakeWindow(config)
 	local subTitle = (config.SubTitle and config.SubTitle:match("%S")) and config.SubTitle or ""
 	local saveFolder = config.SaveFolder or "skibidi_hub.json"
 
+	local genv = typeof(getgenv) == "function" and getgenv() or _G
+	if type(genv.__SkibidiUICleanup) == "function" then
+		pcall(genv.__SkibidiUICleanup)
+	end
+
 	local parent = getGuiParent()
-	local existing = parent:FindFirstChild("SkibidiHubUI")
-	if existing then
-		existing:Destroy()
+	local containers = { parent }
+	pcall(function()
+		if CoreGui and CoreGui ~= parent then
+			table.insert(containers, CoreGui)
+		end
+	end)
+	if typeof(gethui) == "function" then
+		local okH, h = pcall(gethui)
+		if okH and h and h ~= parent then
+			table.insert(containers, h)
+		end
+	end
+	for _, c in ipairs(containers) do
+		pcall(function()
+			for _, child in ipairs(c:GetChildren()) do
+				if child.Name == "SkibidiHubUI" then
+					child:Destroy()
+				end
+			end
+		end)
 	end
 
 	local screenGui = create("ScreenGui", {
@@ -153,6 +175,24 @@ function Library:MakeWindow(config)
 		DisplayOrder = 999999,
 		IgnoreGuiInset = false,
 	}, parent)
+
+	local cleanupConns = {}
+	genv.__SkibidiUICleanup = function()
+		for _, conn in ipairs(cleanupConns) do
+			pcall(function()
+				conn:Disconnect()
+			end)
+		end
+		table.clear(cleanupConns)
+		pcall(function()
+			if screenGui and screenGui.Parent then
+				screenGui:Destroy()
+			end
+		end)
+		if _activeWindow and _activeWindow._screenGui == screenGui then
+			_activeWindow = nil
+		end
+	end
 
 	-- Main Window (centered inside safe area below Roblox topbar on both PC and Mobile)
 	local mainFrame = create("Frame", {
@@ -196,9 +236,9 @@ function Library:MakeWindow(config)
 
 	applyScale(true)
 	if workspace.CurrentCamera then
-		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		table.insert(cleanupConns, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 			applyScale(true)
-		end)
+		end))
 	end
 
 	-- Top Sky Blue accent hairline
@@ -439,7 +479,7 @@ function Library:MakeWindow(config)
 	}, toastStack)
 
 	-- Window State
-	local Window = {}
+	local Window = { _screenGui = screenGui }
 	local tabs = {}
 	local allSearchable = {}
 	local pendingParagraphs = {}
@@ -545,6 +585,7 @@ function Library:MakeWindow(config)
 				end)
 			end
 		end)
+		table.insert(cleanupConns, minimizerConn)
 
 		local minimizerObj = {}
 		function minimizerObj:CreateMobileMinimizer(_)
@@ -1264,12 +1305,37 @@ function Library:MakeWindow(config)
 			cfg = cfg or {}
 			local name = tostring(cfg.Name or cfg.Title or "Dropdown")
 			local desc = tostring(cfg.Description or cfg.Desc or "")
-			local options = type(cfg.Options) == "table" and cfg.Options or {}
 			local multi = cfg.MultiSelect == true
 			local cb = cfg.Callback
 
 			local selectedSingle = nil
 			local selectedMulti = {}
+
+			local function parseOptions(raw, mergeSelected)
+				local list = {}
+				if type(raw) ~= "table" then
+					return list
+				end
+				if #raw > 0 then
+					for i = 1, #raw do
+						table.insert(list, raw[i])
+					end
+				else
+					for k, v in pairs(raw) do
+						local keyStr = tostring(k)
+						table.insert(list, keyStr)
+						if multi and mergeSelected and v == true then
+							selectedMulti[keyStr] = true
+						end
+					end
+					table.sort(list, function(a, b)
+						return tostring(a) < tostring(b)
+					end)
+				end
+				return list
+			end
+
+			local options = parseOptions(cfg.Options, true)
 			if multi then
 				if type(cfg.Default) == "table" then
 					for k, v in pairs(cfg.Default) do
@@ -1433,7 +1499,8 @@ function Library:MakeWindow(config)
 				end
 			end
 			function api:Refresh(newOpts)
-				options = type(newOpts) == "table" and newOpts or {}
+				options = parseOptions(newOpts, true)
+				valBtn.Text = getSummary()
 				rebuildOptions()
 			end
 			api.SetOptions = api.Refresh
@@ -1547,7 +1614,13 @@ function Library.CreateMain(cfg)
 									Callback = cb,
 								})
 								local curList = {}
-								for i, v in ipairs(opts) do curList[i] = v end
+								if type(opts) == "table" then
+									if #opts > 0 then
+										for i, v in ipairs(opts) do curList[i] = v end
+									else
+										for k, v in pairs(opts) do curList[k] = v end
+									end
+								end
 								local wrapper = { Value = dCfg.Default }
 								wrapper.Set = function(a, b)
 									return withIdentity(function()
@@ -1564,7 +1637,11 @@ function Library.CreateMain(cfg)
 										if a == wrapper then nl = b else nl = a end
 										nl = type(nl) == "table" and nl or {}
 										curList = {}
-										for i, v in ipairs(nl) do curList[i] = v end
+										if #nl > 0 then
+											for i, v in ipairs(nl) do curList[i] = v end
+										else
+											for k, v in pairs(nl) do curList[k] = v end
+										end
 										ctrl:Refresh(curList)
 									end)
 								end
