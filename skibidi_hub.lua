@@ -61067,13 +61067,13 @@ do
 				local v41 = fn80(
 					"Auto Break Gifts & Kill Christmas Mobs",
 					n13 + 2180010172,
-					"Tự động đập quà & diệt quái Giáng sinh"
+					"Automatically break gifts and defeat Christmas mobs"
 				)
 				local autoDeliverGiftsViaChimney =
-					fn80("Auto Deliver Gifts via Chimney", v38 - 1962692059, "Tự động giao quà qua ống khói")
-				local v42 = fn80("Auto Summon & Kill Krampus", 184791589, "Tự động triệu hồi & diệt Krampus")
+					fn80("Auto Deliver Gifts via Chimney", v38 - 1962692059, "Automatically deliver gifts via chimney")
+				local v42 = fn80("Auto Summon & Kill Krampus", 184791589, "Automatically summon and defeat Krampus")
 				refreshChristmasWorker()
-				local v43 = v16.CreateSection("Fruit Chrismas Event")
+				local v43 = v16.CreateSection("Fruit Christmas Event")
 				v18 = v43.CreateLabel({ Title = "Present Countdown | Loading..." })
 				v19 = v43.CreateLabel({ Title = "Present Event | Off" })
 				local v44 = nil
@@ -61262,7 +61262,7 @@ do
 
 				v43.CreateToggle({
 					Title = str4,
-					Desc = "Tự động nhặt hộp quà trái ác quỷ khi đếm ngược < 6 phút",
+					Desc = "Auto collect Devil Fruit gift boxes when countdown < 6 minutes",
 					Default = Settings[str4] == true,
 				}, function(arg)
 					SaveSettings("Auto Present Event", arg)
@@ -61272,7 +61272,7 @@ do
 
 				local createToggle = v43.CreateToggle
 				local tbl9 =
-					{ Title = str5, Desc = "Tự động mở hộp quà khi nhặt", Default = Settings[str5] == true }
+					{ Title = str5, Desc = "Auto open gift boxes upon collection", Default = Settings[str5] == true }
 
 				local function fn82(arg)
 					SaveSettings("Auto Open Box", arg)
@@ -61283,7 +61283,7 @@ do
 
 				v43.CreateToggle({
 					Title = str6,
-					Desc = "Tự động cất hộp quà / trái ác quỷ",
+					Desc = "Auto store gift boxes / Devil Fruits",
 					Default = Settings[str6] == true,
 				}, function(arg)
 					SaveSettings("Auto Store Box", arg)
@@ -61319,7 +61319,7 @@ do
 				skibidiRecovered.refreshFestiveGacha = refreshFestiveGacha
 				local createToggle2 = v43.CreateToggle
 				local tbl10 =
-					{ Title = str7, Desc = "Tự động quay Festive Gacha", Default = Settings[str7] == true }
+					{ Title = str7, Desc = "Auto roll Festive Gacha", Default = Settings[str7] == true }
 
 				local function fn83(arg)
 					SaveSettings("Auto Festive Gacha", arg)
@@ -100683,7 +100683,7 @@ do
 		OwnerSelectKey = "Select Account Owner Boat",
 		RequiredCrewSeats = 3,
 		InSea3 = game.PlaceId == getgenv().CheckPlaceId,
-		WrongSeaText = "Dungeon Lair | Chỉ hoạt động ở Sea 3",
+		WrongSeaText = "Dungeon Lair | Sea 3 only",
 		BoatList = { "Beast Hunter", "Guardian", "Lantern", "Seleigh", "Brigade", "GrandBrigade" },
 	}
 
@@ -120291,7 +120291,7 @@ do
 
 	dungeonLair.BuyBoatToggle = DungeonLairSection.CreateToggle({
 		Title = dungeonLair.BuyBoatKey,
-		Desc = "Mua thuyền và ngồi ghế lái, chờ đủ 3/3 người ngồi ghế crew rồi Auto Sea Dungeon Skills mới chạy thuyền",
+		Desc = "Buy boat and sit in driver seat, wait for 3/3 crew seats before sailing",
 		Default = Settings[dungeonLair.BuyBoatKey] or false,
 	}, function(arg)
 		dungeonLair.SetBuyBoatEnabled(arg)
@@ -120301,7 +120301,7 @@ do
 
 	dungeonLair.HelperToggle = createToggle({
 		Title = dungeonLair.HelperKey,
-		Desc = "Tween tới và ngồi vào 1 trong 3 ghế phụ trên thuyền của tài khoản chủ đã chọn",
+		Desc = "Tween to and sit in one of the 3 crew seats on the selected owner's boat",
 		Default = Settings[dungeonLair.HelperKey] or false,
 	}, function(arg)
 		dungeonLair.SetHelperEnabled(arg)
@@ -120310,7 +120310,7 @@ end
 
 dungeonLair.BossDodgeToggle = DungeonLairSection.CreateToggle({
 	Title = "Auto Dodge Skill Boss",
-	Desc = "Tự động né skill",
+	Desc = "Automatically dodge boss skills",
 	Default = Settings["Auto Dodge Skill Boss"] or false,
 }, function(arg)
 	SaveSettings("Auto Dodge Skill Boss", arg)
@@ -120323,7 +120323,7 @@ end)
 
 dungeonLair.Toggle = DungeonLairSection.CreateToggle({
 	Title = "Auto Sea Dungeon Skills",
-	Desc = "Tự Động Tìm Đảo Và Đánh Đảo",
+	Desc = "Auto find and clear Sea Dungeon islands",
 	Default = Settings["Auto Sea Dungeon Skills"] or false,
 }, function(arg)
 	dungeonLair.SetEnabled(arg)
