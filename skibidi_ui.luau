@@ -869,18 +869,28 @@ function Library:MakeWindow(config)
 			selectTab(tabObj)
 		end
 
-		local function makeRow(name, desc, height)
+		local orderByParent = {}
+		local function nextOrder(container)
+			local n = (orderByParent[container] or 0) + 1
+			orderByParent[container] = n
+			return n
+		end
+
+		local function makeRow(name, desc, height, parentObj, rightPad)
+			local targetParent = parentObj or page
 			local hasDesc = desc and desc ~= ""
+			local padRight = rightPad or 150
 			local row = create("Frame", {
 				Size = UDim2.new(1, 0, 0, height or (hasDesc and 46 or 36)),
 				BackgroundColor3 = Theme.Surface,
 				BorderSizePixel = 0,
-			}, page)
+				LayoutOrder = nextOrder(targetParent),
+			}, targetParent)
 			addCorner(row, 8)
 			addStroke(row, Theme.Border, 1, 0)
 
 			create("TextLabel", {
-				Size = UDim2.new(1, -150, 0, 18),
+				Size = UDim2.new(1, -padRight, 0, 18),
 				Position = UDim2.new(0, 12, 0, hasDesc and 6 or 9),
 				BackgroundTransparency = 1,
 				Text = name,
@@ -893,7 +903,7 @@ function Library:MakeWindow(config)
 
 			if hasDesc then
 				create("TextLabel", {
-					Size = UDim2.new(1, -150, 0, 16),
+					Size = UDim2.new(1, -padRight, 0, 16),
 					Position = UDim2.new(0, 12, 0, 24),
 					BackgroundTransparency = 1,
 					Text = desc,
@@ -916,10 +926,23 @@ function Library:MakeWindow(config)
 
 		function TabAPI:AddSection(secCfg)
 			local secTitle = type(secCfg) == "table" and (secCfg.Name or secCfg.Title or "Section") or tostring(secCfg or "Section")
+			local secContainer = create("Frame", {
+				Name = "Section_" .. secTitle,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				LayoutOrder = nextOrder(page),
+			}, page)
+			create("UIListLayout", {
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, secContainer)
+
 			local wrap = create("Frame", {
 				Size = UDim2.new(1, 0, 0, 24),
 				BackgroundTransparency = 1,
-			}, page)
+				LayoutOrder = nextOrder(secContainer),
+			}, secContainer)
 			local bar = create("Frame", {
 				Size = UDim2.new(0, 3, 0, 11),
 				Position = UDim2.new(0, 0, 0.5, -5),
@@ -945,17 +968,19 @@ function Library:MakeWindow(config)
 				BackgroundTransparency = 0.4,
 				BorderSizePixel = 0,
 			}, wrap)
-			return wrap
+			return secContainer
 		end
 
-		function TabAPI:AddParagraph(a, b)
-			local pTitle, pDesc
+		function TabAPI:AddParagraph(a, b, parentObj)
+			local pTitle, pDesc, targetParent
 			if type(a) == "table" then
 				pTitle = tostring(a.Title or a.Name or "Info")
 				pDesc = tostring(a.Desc or a.Text or a.Description or a.Content or "")
+				targetParent = a._parent or parentObj or page
 			else
 				pTitle = tostring(a or "Info")
 				pDesc = tostring(b or "")
+				targetParent = parentObj or page
 			end
 
 			local box = create("Frame", {
@@ -964,7 +989,8 @@ function Library:MakeWindow(config)
 				BackgroundColor3 = Color3.fromRGB(15, 19, 27),
 				BorderSizePixel = 0,
 				ClipsDescendants = true,
-			}, page)
+				LayoutOrder = nextOrder(targetParent),
+			}, targetParent)
 			addCorner(box, 8)
 			addStroke(box, Theme.Border, 1, 0)
 			addPadding(box, 8, 12, 8, 12)
@@ -1063,7 +1089,7 @@ function Library:MakeWindow(config)
 			local state = cfg.Default == true
 			local cb = cfg.Callback
 
-			local row = makeRow(name, desc)
+			local row = makeRow(name, desc, nil, cfg._parent, 64)
 			local rowStroke = row:FindFirstChildOfClass("UIStroke")
 			local activeBar = create("Frame", {
 				Size = UDim2.new(0, 2, 1, -10),
@@ -1148,7 +1174,7 @@ function Library:MakeWindow(config)
 			local desc = tostring(cfg.Description or cfg.Desc or "")
 			local cb = cfg.Callback
 
-			local row = makeRow(name, desc)
+			local row = makeRow(name, desc, nil, cfg._parent, 100)
 			local btn = create("TextButton", {
 				Size = UDim2.fromOffset(72, 24),
 				Position = UDim2.new(1, -84, 0.5, -12),
@@ -1186,7 +1212,7 @@ function Library:MakeWindow(config)
 			local ph = tostring(cfg.Placeholder or cfg.PlaceholderText or "Enter...")
 			local cb = cfg.Callback
 
-			local row = makeRow(name, desc)
+			local row = makeRow(name, desc, nil, cfg._parent, 172)
 			local box = create("TextBox", {
 				Size = UDim2.fromOffset(146, 24),
 				Position = UDim2.new(1, -158, 0.5, -12),
@@ -1222,7 +1248,8 @@ function Library:MakeWindow(config)
 			local val = tonumber(cfg.Default) or minV
 			local cb = cfg.Callback
 
-			local row = makeRow(name, desc, 52)
+			local hasDesc = desc ~= ""
+			local row = makeRow(name, desc, hasDesc and 58 or 52, cfg._parent, 76)
 
 			local valBadge = create("TextLabel", {
 				Size = UDim2.fromOffset(48, 18),
@@ -1350,12 +1377,14 @@ function Library:MakeWindow(config)
 				selectedSingle = cfg.Default ~= nil and tostring(cfg.Default) or (options[1] and tostring(options[1]) or "None")
 			end
 
+			local targetParent = cfg._parent or page
 			local container = create("Frame", {
 				Size = UDim2.new(1, 0, 0, 38),
 				BackgroundColor3 = Theme.Surface,
 				BorderSizePixel = 0,
 				ClipsDescendants = true,
-			}, page)
+				LayoutOrder = nextOrder(targetParent),
+			}, targetParent)
 			addCorner(container, 8)
 			addStroke(container, Theme.Border, 1, 0)
 
@@ -1580,7 +1609,7 @@ function Library.CreateMain(cfg)
 
 				function PageAdapter.CreateSection(secTitle)
 					return withIdentity(function()
-						tab:AddSection(tostring(secTitle or "Section"))
+						local secContainer = tab:AddSection(tostring(secTitle or "Section"))
 
 						local SectionAdapter = {}
 
@@ -1592,6 +1621,7 @@ function Library.CreateMain(cfg)
 									Description = tCfg.Desc or tCfg.Description or "",
 									Default = tCfg.Default == true,
 									Callback = cb,
+									_parent = secContainer,
 								})
 								local key = tostring(tCfg.Title or tCfg.Name or "")
 								local wrapper = { Value = tCfg.Default == true }
@@ -1626,6 +1656,7 @@ function Library.CreateMain(cfg)
 									MultiSelect = isMulti,
 									MultiPairCallback = isMulti,
 									Callback = cb,
+									_parent = secContainer,
 								})
 								local curList = {}
 								if type(opts) == "table" then
@@ -1704,6 +1735,7 @@ function Library.CreateMain(cfg)
 									Default = sCfg.Default or sCfg.Min or 0,
 									Increment = sCfg.Precise and 0.1 or (sCfg.Increment or 1),
 									Callback = cb,
+									_parent = secContainer,
 								})
 								local wrapper = { Value = sCfg.Default or sCfg.Min or 0 }
 								wrapper.Set = function(a, b)
@@ -1728,6 +1760,7 @@ function Library.CreateMain(cfg)
 									Name = bCfg.Title or bCfg.Name or "Button",
 									Description = bCfg.Desc or bCfg.Description or "",
 									Callback = cb,
+									_parent = secContainer,
 								})
 							end)
 						end
@@ -1742,6 +1775,7 @@ function Library.CreateMain(cfg)
 									Default = xCfg.Default or "",
 									ClearOnFocus = false,
 									Callback = cb,
+									_parent = secContainer,
 								})
 							end)
 						end
@@ -1756,7 +1790,7 @@ function Library.CreateMain(cfg)
 									titleStr = tostring(lCfg or "")
 									descStr = ""
 								end
-								local para = tab:AddParagraph(titleStr, descStr)
+								local para = tab:AddParagraph(titleStr, descStr, secContainer)
 								local wrapper = {}
 								wrapper.SetText = function(a, b)
 									return withIdentity(function()
@@ -1784,14 +1818,15 @@ function Library.CreateMain(cfg)
 								local keyCode = kCfg.Key or Enum.KeyCode.LeftControl
 								local lbl = tab:AddParagraph(
 									tostring(kCfg.Title or "Keybind"),
-									"Key: " .. tostring(keyCode.Name or keyCode)
+									"Key: " .. tostring(keyCode.Name or keyCode),
+									secContainer
 								)
-								UserInputService.InputBegan:Connect(function(input, gp)
+								table.insert(cleanupConns, UserInputService.InputBegan:Connect(function(input, gp)
 									if gp then return end
 									if input.KeyCode == keyCode and cb then
 										task.spawn(cb, keyCode, input.KeyCode)
 									end
-								end)
+								end))
 								return lbl
 							end)
 						end
