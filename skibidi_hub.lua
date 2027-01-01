@@ -43,6 +43,7 @@ do
 				pcall(task.cancel, skibidiLoaderThread)
 			end
 
+			genv.__SkibidiRunId = (tonumber(genv.__SkibidiRunId) or 0) + 1
 			genv.__SkibidiLoaderThread = coroutine.running()
 
 			if genv.LoadScript then
@@ -64,6 +65,18 @@ do
 
 				if type(genv.__SkibidiStopDungeonLairWorker) == "function" then
 					pcall(genv.__SkibidiStopDungeonLairWorker)
+				end
+
+				if type(genv.__SkibidiStopPresentWorker) == "function" then
+					pcall(genv.__SkibidiStopPresentWorker)
+				end
+
+				if type(genv.__SkibidiStopFestiveGachaWorker) == "function" then
+					pcall(genv.__SkibidiStopFestiveGachaWorker)
+				end
+
+				if type(genv.__SkibidiUICleanup) == "function" then
+					pcall(genv.__SkibidiUICleanup)
 				end
 
 				local skibidiAimCleanupConnection = genv.__SkibidiAimCleanupConnection
@@ -127,7 +140,7 @@ do
 						local exitTo = nil
 
 						while true do
-							if v25.Name ~= "Nousigi Hub GUI" then
+							if v25.Name ~= "Nousigi Hub GUI" and v25.Name ~= "SkibidiHubUI" then
 								if v25.Name ~= "Nousigi Hub Notification" then
 									if v25.Name == "Nousigi Hub Btn" then
 										v25:Destroy()
