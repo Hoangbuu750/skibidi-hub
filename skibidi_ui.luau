@@ -560,15 +560,28 @@ function Library:MakeWindow(config)
 		applyScale(false)
 	end
 
+	local minimizerConn = nil
+
 	function Window:NewMinimizer(opt)
 		opt = opt or {}
 		local keyCode = opt.KeyCode or Enum.KeyCode.LeftControl
-		UserInputService.InputBegan:Connect(function(input, gp)
-			if gp then
+		if minimizerConn then
+			minimizerConn:Disconnect()
+			minimizerConn = nil
+		end
+		minimizerConn = UserInputService.InputBegan:Connect(function(input, _gp)
+			if UserInputService:GetFocusedTextBox() then
 				return
 			end
-			if input.KeyCode == keyCode then
-				setMinimized(not minimized)
+			if input.UserInputType ~= Enum.UserInputType.Keyboard then
+				return
+			end
+			local isCtrl = (keyCode == Enum.KeyCode.LeftControl or keyCode == Enum.KeyCode.RightControl)
+				and (input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl)
+			if isCtrl or input.KeyCode == keyCode then
+				withIdentity(function()
+					setMinimized(not minimized)
+				end)
 			end
 		end)
 
