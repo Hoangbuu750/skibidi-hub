@@ -1,14 +1,18 @@
 local function __geniter(f, s, var)
-	local c = coroutine.wrap(function(a, b, v)
-		coroutine.yield()
-
-		for k, v2, v3, v4, v5, v6, v7, v8 in a, b, v do
-			coroutine.yield(true, k, v2, v3, v4, v5, v6, v7, v8)
+	local cur = var
+	local done = false
+	return function()
+		if done then
+			return nil
 		end
-	end)
-
-	c(f, s, var)
-	return c
+		local k, v2, v3, v4, v5, v6, v7, v8 = f(s, cur)
+		if k == nil then
+			done = true
+			return nil
+		end
+		cur = k
+		return true, k, v2, v3, v4, v5, v6, v7, v8
+	end
 end
 
 local tbl, skibidiRecovered, v, fn, fn2, fn3, fn4, fn5, fn6, fn7
@@ -70746,11 +70750,11 @@ do
 								end
 							end
 						elseif state == 31 then
-							state = 31
+							return nil, nil, nil
 						elseif state == 32 then
-							state = 32
+							return nil, nil, nil
 						elseif state == 33 then
-							state = 33
+							return nil, nil, nil
 						elseif state == 34 then
 							local v53 = fn41(v21, unit, unit2, v23, v24, side, v26, v39)
 							v20.Side = v53.side
@@ -71174,7 +71178,7 @@ do
 								n40 = v28 - v28.Position
 								return cframe2 * n40, str, nil
 							elseif state == 70 then
-								state = 70
+								return nil, nil, nil
 							elseif state == 71 then
 								if v20.Mode ~= "TURN_OUT" then
 									if not v25 then
