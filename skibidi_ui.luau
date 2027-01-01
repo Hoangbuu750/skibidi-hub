@@ -1596,6 +1596,7 @@ function Library.CreateMain(cfg)
 									return setVal(v)
 								end
 								wrapper.SetValue = wrapper.Set
+								wrapper.SetStage = wrapper.Set
 								if key ~= "" then Library.Options[key] = wrapper end
 								return wrapper
 							end)
