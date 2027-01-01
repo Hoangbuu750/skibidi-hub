@@ -29,60 +29,25 @@ local Theme = {
 local TWEEN_FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local TWEEN_SMOOTH = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
-local _getIdentity = getthreadidentity or (syn and syn.get_thread_identity)
-local _setIdentity = setthreadidentity or (syn and syn.set_thread_identity)
-local _baseIdentity = 8
-if type(_getIdentity) == "function" then
-	local okId, id = pcall(_getIdentity)
-	if okId and type(id) == "number" and id > 2 then
-		_baseIdentity = id
-	end
-end
-
 local function withIdentity(fn, ...)
-	if type(_setIdentity) ~= "function" then
-		return fn(...)
-	end
-	local prevId = nil
-	if type(_getIdentity) == "function" then
-		local okId, id = pcall(_getIdentity)
-		if okId and type(id) == "number" then
-			prevId = id
-		end
-	end
-	if prevId == nil or prevId < _baseIdentity then
-		pcall(_setIdentity, _baseIdentity)
-		local res = table.pack(pcall(fn, ...))
-		if prevId ~= nil then
-			pcall(_setIdentity, prevId)
-		end
-		if not res[1] then
-			error(res[2], 2)
-		end
-		return table.unpack(res, 2, res.n)
-	end
 	return fn(...)
 end
 
 local function tween(obj, info, props)
-	return withIdentity(function()
-		local t = TweenService:Create(obj, info, props)
-		t:Play()
-		return t
-	end)
+	local t = TweenService:Create(obj, info, props)
+	t:Play()
+	return t
 end
 
 local function create(className, props, parent)
-	return withIdentity(function()
-		local inst = Instance.new(className)
-		for k, v in pairs(props or {}) do
-			inst[k] = v
-		end
-		if parent then
-			inst.Parent = parent
-		end
-		return inst
-	end)
+	local inst = Instance.new(className)
+	for k, v in pairs(props or {}) do
+		inst[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
 end
 
 local function addCorner(parent, radius)
@@ -108,20 +73,14 @@ local function addPadding(parent, t, r, b, l)
 end
 
 local function getGuiParent()
-	if typeof(gethui) == "function" then
-		local ok, res = pcall(gethui)
-		if ok and res then
-			return res
+	local lp = Players.LocalPlayer
+	if lp then
+		local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
+		if pg then
+			return pg
 		end
 	end
-	local ok = pcall(function()
-		return CoreGui.Name
-	end)
-	if ok then
-		return CoreGui
-	end
-	local lp = Players.LocalPlayer
-	return lp and lp:WaitForChild("PlayerGui") or CoreGui
+	return CoreGui
 end
 
 local function makeDraggable(handle, target)
@@ -190,6 +149,7 @@ function Library:MakeWindow(config)
 		Name = "SkibidiHubUI",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 999999,
 		IgnoreGuiInset = false,
 	}, parent)
 
