@@ -1,8 +1,11 @@
 local function __geniter(f, s, var)
+	if type(f) == "table" then
+		f, s, var = pairs(f)
+	end
 	local cur = var
 	local done = false
 	return function()
-		if done then
+		if done or type(f) ~= "function" then
 			return nil
 		end
 		local k, v2, v3, v4, v5, v6, v7, v8 = f(s, cur)
@@ -71780,8 +71783,10 @@ do
 								state = 110
 							end
 						elseif state == 110 then
-							upv64.abs = 0
-							return n9, n25, n10
+							if upv64 then
+								upv64.abs = 0
+							end
+							return v28, "FORWARD_TIGHT", nil
 						elseif state == 111 then
 							flag6 = v20.Mode ~= "AVOID"
 							if flag6 then
@@ -73791,6 +73796,10 @@ do
 
 																v37 = fn11(v54.Update(v20, deltaTime), v37)
 																tbl7.TravelHeight = v37
+															end
+
+															if not fn12(v51) then
+																v51 = target
 															end
 
 															local cframe2 = CFrame.new(v51.X, v37, v51.Z)
