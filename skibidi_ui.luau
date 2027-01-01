@@ -148,6 +148,7 @@ function Library:MakeWindow(config)
 	local screenGui = create("ScreenGui", {
 		Name = "SkibidiHubUI",
 		ResetOnSpawn = false,
+		AutoLocalize = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		DisplayOrder = 999999,
 		IgnoreGuiInset = false,
